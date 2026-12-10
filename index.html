@@ -156,9 +156,9 @@
 
 <div class="lightbox" id="lb"><img id="lbImg" alt=""><button id="lbClose">Cerrar</button></div>
 
-<script src="vendor/supabase.js"></script>
-<script src="config.js"></script>
-<script src="datos.js"></script>
+<script src="vendor/supabase.js?v=3"></script>
+<script src="config.js?v=3"></script>
+<script src="datos.js?v=3"></script>
 <script>
 (function(){
   var C = window.SJRS, $ = function(id){return document.getElementById(id)};
@@ -261,8 +261,10 @@
     enviando = false; btn.disabled = false; btn.textContent = "Confirmar";
   };
 
+  renderNames();
+
   // Si este celular ya votó, mostrar su voto y no dejar votar de nuevo
-  (function(){
+  (function(){ try {
     var guardado = null;
     try { guardado = JSON.parse(localStorage.getItem(KEY_MIO) || "null"); } catch (e) {}
     if (guardado && guardado.nombre) mostrarHecho(guardado.nombre, guardado.opcion);
@@ -276,14 +278,13 @@
         show("s1");
       }
     }).catch(function(){});
-  })();
+  } catch (e) {} })();
 
   Votos.escuchar(function(v){
     if (!v) return;
     votados = new Set(v.map(function(x){return x.nombre}));
     if ($("s1").classList.contains("on")) renderNames();
   });
-  renderNames();
 })();
 </script>
 </body>
