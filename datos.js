@@ -73,5 +73,5 @@
 
   function reiniciarDemo() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
-  window.Votos = { demo: demo, listar: listar, votar: votar, miVoto: miVoto, escuchar: escuchar, reiniciarDemo: reiniciarDemo };
+  window.Votos = { sb: sb, demo: demo, listar: listar, votar: votar, miVoto: miVoto, escuchar: escuchar, reiniciarDemo: reiniciarDemo };
 })();

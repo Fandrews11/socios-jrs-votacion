@@ -4,288 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1F63">
-<title>Socios Jrs · Votación casaca titular 2027</title>
+<title>Socios Jrs · Carnaval 2027</title>
 <link rel="icon" href="img/logo-s.png">
 <link rel="apple-touch-icon" href="img/logo-s.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --navy:#0F1F63; --navy-2:#0A1647; --orange:#FF6B00; --sky:#0A9BFF;
-    --paper:#F5F7FC; --line:#E1E7F3; --ink-soft:#4A5788; --white:#fff;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:var(--paper);color:var(--navy);font-family:"DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  body{min-height:100dvh;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
-  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .display{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.5px;line-height:1.05}
-
-  header{background:var(--navy);color:#fff;position:relative;padding:28px 20px 26px;text-align:center}
-  header::before,header::after{content:"";position:absolute;left:0;right:0;height:6px}
-  header::before{top:0;background:var(--orange);box-shadow:0 6px 0 var(--sky)}
-  header::after{bottom:0;background:var(--orange);box-shadow:0 -6px 0 var(--sky)}
-  header img{width:min(260px,68vw);height:auto;display:block;margin:8px auto 10px}
-  header h1{font-size:28px}
-  header p{color:#9FC3FF;font-size:15px;margin-top:4px}
-
-  main{max-width:560px;margin:0 auto;padding:22px 16px}
-  .step{display:none}
-  .step.on{display:block;animation:in .28s ease-out}
-  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  h2{font-size:30px;margin-bottom:6px}
-  .help{color:var(--ink-soft);font-size:16px;margin-bottom:16px}
-
-  .search{width:100%;height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;padding:0 16px;font:inherit;font-size:17px;color:var(--navy);margin-bottom:14px}
-  .search:focus{outline:none;border-color:var(--sky)}
-  .names{display:grid;gap:8px}
-  .name{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 18px;background:#fff;border-radius:14px;border:2px solid transparent;font-size:18px;font-weight:600;text-align:left;transition:transform .12s,border-color .15s}
-  .name:active{transform:scale(.98)}
-  .name:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-  .name .tag{font-size:13px;font-weight:700;color:var(--ink-soft);background:var(--paper);padding:5px 10px;border-radius:999px}
-  .name[disabled]{opacity:.55;cursor:not-allowed}
-  .name[disabled] .tag{background:#E6F7EC;color:#1C7A3E}
-
-  .who{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:18px}
-  .who b{font-size:18px}
-  .who button{color:var(--sky);font-weight:700;font-size:15px;min-height:44px;padding:0 6px}
-
-  .opts{display:grid;gap:14px}
-  .opt{position:relative;display:block;width:100%;background:#fff;border-radius:20px;overflow:hidden;border:4px solid transparent;text-align:left;transition:border-color .15s,transform .12s}
-  .opt:active{transform:scale(.99)}
-  .opt img{width:100%;aspect-ratio:1.55;object-fit:cover;display:block;background:#EEF2FA}
-  .opt .bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
-  .opt .lbl{font-size:30px}
-  .opt .radio{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center}
-  .opt.sel{border-color:var(--orange)}
-  .opt.sel .radio{border-color:var(--orange);background:var(--orange)}
-  .opt.sel .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
-  .zoom{position:absolute;top:10px;right:10px;background:rgba(15,31,99,.82);color:#fff;font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;min-height:36px}
-
-  .dock{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,rgba(245,247,252,0));display:none}
-  .dock.on{display:block}
-  .cta{display:block;width:100%;max-width:528px;margin:0 auto;height:60px;border-radius:16px;background:var(--orange);color:#fff;font-family:Anton,Impact,sans-serif;font-size:24px;letter-spacing:.5px;text-transform:uppercase;box-shadow:0 8px 22px rgba(255,107,0,.35);transition:opacity .15s,transform .12s}
-  .cta:active{transform:scale(.98)}
-  .cta[disabled]{opacity:.4;box-shadow:none}
-
-  .sheet-bg{position:fixed;inset:0;background:rgba(10,22,71,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
-  .sheet-bg.on{display:flex}
-  .sheet{width:100%;max-width:560px;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:up .25s ease-out}
-  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-  .sheet img{width:100%;border-radius:14px;aspect-ratio:1.55;object-fit:cover;margin:12px 0}
-  .sheet p{font-size:17px;line-height:1.45}
-  .sheet .warn{color:var(--ink-soft);font-size:15px;margin-top:6px}
-  .row{display:flex;gap:10px;margin-top:18px}
-  .ghost{flex:1;height:56px;border-radius:14px;background:var(--paper);font-weight:700;font-size:17px}
-  .row .cta{flex:2;height:56px;font-size:21px}
-  .err{color:#C62828;font-weight:600;margin-top:10px;min-height:1em}
-
-  .lightbox{position:fixed;inset:0;background:#0A1647;display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
-  .lightbox.on{display:flex}
-  .lightbox img{max-width:100%;max-height:85dvh;border-radius:12px}
-  .lightbox button{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;background:#fff;color:var(--navy);font-weight:700;padding:10px 16px;border-radius:999px;min-height:44px}
-
-  .done{text-align:center;padding-top:10px}
-  .check{width:96px;height:96px;border-radius:50%;background:var(--orange);display:grid;place-items:center;margin:10px auto 18px;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-  @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
-  .done h2{font-size:40px}
-  .done p{font-size:18px;color:var(--ink-soft);margin-top:8px;line-height:1.45}
-  .done .big{margin-top:22px;background:var(--navy);color:#fff;border-radius:18px;padding:18px}
-  .done .big span{display:block;color:#9FC3FF;font-size:15px}
-  .done .big b{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:34px;font-weight:400;letter-spacing:.5px}
-  .once{margin-top:22px;font-size:15px!important;color:var(--ink-soft)}
-  .link{margin-top:26px;color:var(--sky);font-weight:700;font-size:15px;min-height:44px;padding:0 8px}
-  .demo{background:#FFF1E6;color:#8A3A00;font-size:13px;text-align:center;padding:8px 12px}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="deck.css?v=4">
 </head>
 <body>
-<div class="demo" id="demoBanner" hidden>Modo prueba: los votos solo quedan en este equipo.</div>
-<header>
+<div id="deck"></div>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="net">Sin conexión, reintentando...</div>
+<div id="join">
   <img src="img/logo.png" alt="Socios Jrs">
-  <h1 class="display">Casaca titular 2027</h1>
-  <p>Un voto por comparsero</p>
-</header>
-
-<main>
-  <!-- Paso 1: nombre -->
-  <section class="step on" id="s1">
-    <h2 class="display">¿Quién sos?</h2>
-    <p class="help">Buscá tu nombre en la lista.</p>
-    <input class="search" id="q" type="search" placeholder="Escribí tu nombre" autocomplete="off" aria-label="Buscar nombre">
-    <div class="names" id="names" role="list"></div>
-  </section>
-
-  <!-- Paso 2: casaca -->
-  <section class="step" id="s2">
-    <div class="who"><div>Votás como <b id="whoName"></b></div><button id="change">Cambiar</button></div>
-    <h2 class="display">Elegí tu casaca</h2>
-    <p class="help">Tocá una opción. Podés verla en grande antes de votar.</p>
-    <div class="opts" id="opts"></div>
-  </section>
-
-  <!-- Paso 3: listo -->
-  <section class="step" id="s3">
-    <div class="done">
-      <div class="check" aria-hidden="true">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-      </div>
-      <h2 class="display" id="doneTitle">¡Voto adentro!</h2>
-      <p>Miren la pantalla, los resultados van saliendo en vivo.</p>
-      <div class="big"><span id="doneWho"></span><b id="doneOpt"></b></div>
-      <p class="once">Este celular ya votó. Es un voto por persona y por celular.</p>
-    </div>
-  </section>
-</main>
-
-<div class="dock" id="dock"><button class="cta" id="go" disabled>Elegí una opción</button></div>
-
-<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <h1 class="A">Carnaval 2027</h1>
+  <p>Reunión de comparseros. La presentación avanza sola en tu celular. Subí el volumen.</p>
+  <button class="cta" id="joinBtn">Entrar</button>
+</div>
+<div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
   <div class="sheet">
-    <h2 class="display" id="sheetTitle">Confirmá tu voto</h2>
-    <img id="sheetImg" alt="">
-    <p>Votás como <b id="sheetWho"></b> por la <b id="sheetOpt"></b>.</p>
-    <p class="warn">Una vez enviado no se puede cambiar.</p>
-    <div class="err" id="err"></div>
-    <div class="row">
-      <button class="ghost" id="back">Volver</button>
-      <button class="cta" id="confirm">Confirmar</button>
-    </div>
+    <h2 class="A" id="sTitle" style="font-size:30px">Confirmá tu voto</h2>
+    <img id="sImg" alt="">
+    <p>Votás como <b id="sWho"></b> por la <b id="sOpt"></b>.</p>
+    <p style="color:#4A5788;font-size:14px;margin-top:4px">Una vez enviado no se puede cambiar.</p>
+    <div class="err" id="sErr"></div>
+    <div class="row"><button class="ghost" id="sBack">Volver</button><button class="cta" id="sOk">Confirmar</button></div>
   </div>
 </div>
-
-<div class="lightbox" id="lb"><img id="lbImg" alt=""><button id="lbClose">Cerrar</button></div>
-
-<script src="vendor/supabase.js?v=3"></script>
-<script src="config.js?v=3"></script>
-<script src="datos.js?v=3"></script>
-<script>
-(function(){
-  var C = window.SJRS, $ = function(id){return document.getElementById(id)};
-  var votados = new Set(), yo = null, opcion = null;
-
-  // Identificador de este celular (queda guardado en el navegador)
-  var KEY_DEV = "sjrs_dispositivo", KEY_MIO = "sjrs_mi_voto", dispositivo = null;
-  try { dispositivo = localStorage.getItem(KEY_DEV); } catch (e) {}
-  if (!dispositivo) {
-    dispositivo = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
-    try { localStorage.setItem(KEY_DEV, dispositivo); } catch (e) {}
-  }
-  function mostrarHecho(nombre, op){
-    var o = C.OPCIONES.find(function(x){return x.id===op}) || { nombre: op };
-    $("doneTitle").textContent = "¡Listo, " + nombre.split(" ")[0] + "!";
-    $("doneWho").textContent = "Voto de " + nombre;
-    $("doneOpt").textContent = o.nombre;
-    show("s3");
-  }
-  if (Votos.demo) $("demoBanner").hidden = false;
-
-  function show(n){ ["s1","s2","s3"].forEach(function(s){ $(s).classList.toggle("on", s===n); });
-    $("dock").classList.toggle("on", n==="s2"); window.scrollTo(0,0); }
-
-  // Lista de nombres
-  function renderNames(){
-    var q = $("q").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-    var box = $("names"); box.textContent = "";
-    C.NOMBRES.slice().sort(function(a,b){return a.localeCompare(b,"es")}).forEach(function(n){
-      var plain = n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-      if (q && plain.indexOf(q) === -1) return;
-      var b = document.createElement("button"); b.className = "name"; b.setAttribute("role","listitem");
-      var t = document.createElement("span"); t.textContent = n; b.appendChild(t);
-      var tag = document.createElement("span"); tag.className = "tag";
-      if (votados.has(n)) { b.disabled = true; tag.textContent = "Ya votó"; b.appendChild(tag); }
-      b.onclick = function(){ yo = n; $("whoName").textContent = n; opcion = null; renderOpts(); show("s2"); };
-      box.appendChild(b);
-    });
-  }
-  $("q").addEventListener("input", renderNames);
-
-  // Opciones
-  function renderOpts(){
-    var box = $("opts"); box.textContent = "";
-    C.OPCIONES.forEach(function(o){
-      var card = document.createElement("button"); card.className = "opt" + (opcion===o.id?" sel":"");
-      card.setAttribute("aria-pressed", opcion===o.id);
-      var img = document.createElement("img"); img.src = o.img; img.alt = "Casaca " + o.nombre; img.loading = "lazy";
-      var z = document.createElement("span"); z.className = "zoom"; z.textContent = "Ver grande";
-      z.onclick = function(e){ e.stopPropagation(); $("lbImg").src = o.img; $("lb").classList.add("on"); };
-      var bar = document.createElement("div"); bar.className = "bar";
-      var l = document.createElement("span"); l.className = "lbl display"; l.textContent = o.nombre;
-      var r = document.createElement("span"); r.className = "radio";
-      bar.appendChild(l); bar.appendChild(r);
-      card.appendChild(img); card.appendChild(z); card.appendChild(bar);
-      card.onclick = function(){ opcion = o.id; renderOpts(); };
-      box.appendChild(card);
-    });
-    var go = $("go");
-    go.disabled = !opcion;
-    go.textContent = opcion ? "Votar por " + C.OPCIONES.find(function(o){return o.id===opcion}).nombre : "Elegí una opción";
-  }
-
-  $("change").onclick = function(){ show("s1"); };
-  $("lbClose").onclick = function(){ $("lb").classList.remove("on"); };
-  $("lb").onclick = function(e){ if (e.target === $("lb")) $("lb").classList.remove("on"); };
-
-  $("go").onclick = function(){
-    if (!opcion) return;
-    var o = C.OPCIONES.find(function(x){return x.id===opcion});
-    $("sheetImg").src = o.img; $("sheetWho").textContent = yo; $("sheetOpt").textContent = o.nombre;
-    $("err").textContent = ""; $("sheetBg").classList.add("on");
-  };
-  $("back").onclick = function(){ $("sheetBg").classList.remove("on"); };
-
-  var enviando = false;
-  $("confirm").onclick = async function(){
-    if (enviando) return; enviando = true;
-    var btn = $("confirm"); btn.disabled = true; btn.textContent = "Enviando...";
-    try {
-      var r = await Votos.votar(yo, opcion, dispositivo);
-      if (r.ok) {
-        try { localStorage.setItem(KEY_MIO, JSON.stringify({ nombre: yo, opcion: opcion })); } catch (e) {}
-        $("sheetBg").classList.remove("on");
-        votados.add(yo); mostrarHecho(yo, opcion);
-      } else if (r.motivo === "dispositivo") {
-        var mio = await Votos.miVoto(dispositivo).catch(function(){ return null; });
-        $("sheetBg").classList.remove("on");
-        if (mio) mostrarHecho(mio.nombre, mio.opcion);
-        else $("err").textContent = "Desde este celular ya se votó.";
-      } else if (r.motivo === "ya_voto") {
-        $("err").textContent = "Este nombre ya votó. Si no fuiste vos, avisale a la Directiva.";
-        votados.add(yo);
-      } else {
-        $("err").textContent = "No se pudo enviar. Revisá tu internet y probá de nuevo.";
-      }
-    } catch (e) {
-      $("err").textContent = "No se pudo enviar. Revisá tu internet y probá de nuevo.";
-    }
-    enviando = false; btn.disabled = false; btn.textContent = "Confirmar";
-  };
-
-  renderNames();
-
-  // Si este celular ya votó, mostrar su voto y no dejar votar de nuevo
-  (function(){ try {
-    var guardado = null;
-    try { guardado = JSON.parse(localStorage.getItem(KEY_MIO) || "null"); } catch (e) {}
-    if (guardado && guardado.nombre) mostrarHecho(guardado.nombre, guardado.opcion);
-    Votos.miVoto(dispositivo).then(function(mio){
-      if (mio) {
-        try { localStorage.setItem(KEY_MIO, JSON.stringify(mio)); } catch (e) {}
-        mostrarHecho(mio.nombre, mio.opcion);
-      } else if (guardado) {
-        // los votos se reiniciaron: se puede votar de nuevo
-        try { localStorage.removeItem(KEY_MIO); } catch (e) {}
-        show("s1");
-      }
-    }).catch(function(){});
-  } catch (e) {} })();
-
-  Votos.escuchar(function(v){
-    if (!v) return;
-    votados = new Set(v.map(function(x){return x.nombre}));
-    if ($("s1").classList.contains("on")) renderNames();
-  });
-})();
-</script>
+<script src="vendor/supabase.js?v=4"></script>
+<script src="config.js?v=4"></script>
+<script src="datos.js?v=4"></script>
+<script src="deck.js?v=4"></script>
 </body>
 </html>
