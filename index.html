@@ -93,6 +93,7 @@
   .done .big{margin-top:22px;background:var(--navy);color:#fff;border-radius:18px;padding:18px}
   .done .big span{display:block;color:#9FC3FF;font-size:15px}
   .done .big b{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:34px;font-weight:400;letter-spacing:.5px}
+  .once{margin-top:22px;font-size:15px!important;color:var(--ink-soft)}
   .link{margin-top:26px;color:var(--sky);font-weight:700;font-size:15px;min-height:44px;padding:0 8px}
   .demo{background:#FFF1E6;color:#8A3A00;font-size:13px;text-align:center;padding:8px 12px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -132,7 +133,7 @@
       <h2 class="display" id="doneTitle">¡Voto adentro!</h2>
       <p>Miren la pantalla, los resultados van saliendo en vivo.</p>
       <div class="big"><span id="doneWho"></span><b id="doneOpt"></b></div>
-      <button class="link" id="another">Votar con otro nombre</button>
+      <p class="once">Este celular ya votó. Es un voto por persona y por celular.</p>
     </div>
   </section>
 </main>
@@ -162,6 +163,21 @@
 (function(){
   var C = window.SJRS, $ = function(id){return document.getElementById(id)};
   var votados = new Set(), yo = null, opcion = null;
+
+  // Identificador de este celular (queda guardado en el navegador)
+  var KEY_DEV = "sjrs_dispositivo", KEY_MIO = "sjrs_mi_voto", dispositivo = null;
+  try { dispositivo = localStorage.getItem(KEY_DEV); } catch (e) {}
+  if (!dispositivo) {
+    dispositivo = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    try { localStorage.setItem(KEY_DEV, dispositivo); } catch (e) {}
+  }
+  function mostrarHecho(nombre, op){
+    var o = C.OPCIONES.find(function(x){return x.id===op}) || { nombre: op };
+    $("doneTitle").textContent = "¡Listo, " + nombre.split(" ")[0] + "!";
+    $("doneWho").textContent = "Voto de " + nombre;
+    $("doneOpt").textContent = o.nombre;
+    show("s3");
+  }
   if (Votos.demo) $("demoBanner").hidden = false;
 
   function show(n){ ["s1","s2","s3"].forEach(function(s){ $(s).classList.toggle("on", s===n); });
@@ -223,14 +239,16 @@
     if (enviando) return; enviando = true;
     var btn = $("confirm"); btn.disabled = true; btn.textContent = "Enviando...";
     try {
-      var r = await Votos.votar(yo, opcion);
+      var r = await Votos.votar(yo, opcion, dispositivo);
       if (r.ok) {
-        var o = C.OPCIONES.find(function(x){return x.id===opcion});
+        try { localStorage.setItem(KEY_MIO, JSON.stringify({ nombre: yo, opcion: opcion })); } catch (e) {}
         $("sheetBg").classList.remove("on");
-        $("doneTitle").textContent = "¡Listo, " + yo.split(" ")[0] + "!";
-        $("doneWho").textContent = "Tu voto";
-        $("doneOpt").textContent = o.nombre;
-        votados.add(yo); show("s3");
+        votados.add(yo); mostrarHecho(yo, opcion);
+      } else if (r.motivo === "dispositivo") {
+        var mio = await Votos.miVoto(dispositivo).catch(function(){ return null; });
+        $("sheetBg").classList.remove("on");
+        if (mio) mostrarHecho(mio.nombre, mio.opcion);
+        else $("err").textContent = "Desde este celular ya se votó.";
       } else if (r.motivo === "ya_voto") {
         $("err").textContent = "Este nombre ya votó. Si no fuiste vos, avisale a la Directiva.";
         votados.add(yo);
@@ -243,7 +261,22 @@
     enviando = false; btn.disabled = false; btn.textContent = "Confirmar";
   };
 
-  $("another").onclick = function(){ yo = null; opcion = null; $("q").value = ""; renderNames(); show("s1"); };
+  // Si este celular ya votó, mostrar su voto y no dejar votar de nuevo
+  (function(){
+    var guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(KEY_MIO) || "null"); } catch (e) {}
+    if (guardado && guardado.nombre) mostrarHecho(guardado.nombre, guardado.opcion);
+    Votos.miVoto(dispositivo).then(function(mio){
+      if (mio) {
+        try { localStorage.setItem(KEY_MIO, JSON.stringify(mio)); } catch (e) {}
+        mostrarHecho(mio.nombre, mio.opcion);
+      } else if (guardado) {
+        // los votos se reiniciaron: se puede votar de nuevo
+        try { localStorage.removeItem(KEY_MIO); } catch (e) {}
+        show("s1");
+      }
+    }).catch(function(){});
+  })();
 
   Votos.escuchar(function(v){
     if (!v) return;

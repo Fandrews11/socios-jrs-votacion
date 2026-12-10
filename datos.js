@@ -21,18 +21,32 @@
     return r.data || [];
   }
 
-  async function votar(nombre, opcion) {
+  async function votar(nombre, opcion, dispositivo) {
     if (demo) {
       var v = demoGet();
       if (v.some(function (x) { return x.nombre === nombre; })) return { ok: false, motivo: "ya_voto" };
-      v.push({ nombre: nombre, opcion: opcion, creado: new Date().toISOString() });
+      if (v.some(function (x) { return x.dispositivo === dispositivo; })) return { ok: false, motivo: "dispositivo" };
+      v.push({ nombre: nombre, opcion: opcion, dispositivo: dispositivo, creado: new Date().toISOString() });
       try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {}
       return { ok: true };
     }
-    var r = await sb.from("sjrs_votos").insert({ nombre: nombre, opcion: opcion });
+    var r = await sb.from("sjrs_votos").insert({ nombre: nombre, opcion: opcion, dispositivo: dispositivo });
     if (!r.error) return { ok: true };
-    if (r.error.code === "23505") return { ok: false, motivo: "ya_voto" };
+    if (r.error.code === "23505") {
+      var m = (r.error.message || "") + " " + (r.error.details || "");
+      return { ok: false, motivo: m.indexOf("dispositivo") > -1 ? "dispositivo" : "ya_voto" };
+    }
     return { ok: false, motivo: "error", detalle: r.error.message };
+  }
+
+  // Voto ya hecho desde este equipo (o null)
+  async function miVoto(dispositivo) {
+    if (demo) {
+      return demoGet().find(function (x) { return x.dispositivo === dispositivo; }) || null;
+    }
+    var r = await sb.from("sjrs_votos").select("nombre,opcion").eq("dispositivo", dispositivo).limit(1);
+    if (r.error) throw r.error;
+    return (r.data && r.data[0]) || null;
   }
 
   // cb(votos, conectado)
@@ -59,5 +73,5 @@
 
   function reiniciarDemo() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
-  window.Votos = { demo: demo, listar: listar, votar: votar, escuchar: escuchar, reiniciarDemo: reiniciarDemo };
+  window.Votos = { demo: demo, listar: listar, votar: votar, miVoto: miVoto, escuchar: escuchar, reiniciarDemo: reiniciarDemo };
 })();
