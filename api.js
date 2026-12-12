@@ -1,4 +1,4 @@
-// Conexión de la encuesta con Supabase (mismo proyecto que la votación, ver ../config.js)
+// Conexión de la encuesta con Supabase (mismo proyecto que la votación, ver config.js)
 (function () {
   var C = window.SJRS;
   var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
@@ -19,7 +19,7 @@
 
   function img(path) {
     if (!path) return "";
-    return /^(https?:|data:)/.test(path) ? path : "../" + path.replace(/^\.?\//, "");
+    return /^(https?:|data:)/.test(path) ? path : "" + path.replace(/^\.?\//, "");
   }
 
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
