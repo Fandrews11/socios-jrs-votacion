@@ -234,7 +234,7 @@ begin
   end if;
 
   create temp table if not exists _enc_tmp (t_casaca text, t_genero text, t_para text, t_talla text) on commit drop;
-  delete from _enc_tmp;
+  delete from _enc_tmp where true;
 
   for it in select * from jsonb_array_elements(p_items) loop
     k := it->>'casaca'; gen := it->>'genero'; talla := it->>'talla';
@@ -275,7 +275,7 @@ begin
     select u.id, c.lote, t_casaca, t_genero, t_para, t_talla from _enc_tmp;
   insert into enc_envios (usuario_id, lote) values (u.id, c.lote)
     on conflict (usuario_id, lote) do update set actualizado = now();
-  delete from _enc_tmp;
+  delete from _enc_tmp where true;
   return jsonb_build_object('ok', true);
 end $$;
 

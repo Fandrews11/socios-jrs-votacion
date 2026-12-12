@@ -363,7 +363,7 @@
       editando = false; borrarBorrador();
       await entrar(true);
     } catch (e) {
-      $("shErr").textContent = "Sin conexión. Revisá tu internet e intentá de nuevo.";
+      $("shErr").textContent = e && e.code ? "No se pudo guardar por un error del sistema. Tu pedido sigue guardado en este celular; avisale a la Directiva." : "Sin conexión. Revisá tu internet e intentá de nuevo.";
     } finally { b.disabled = false; b.textContent = "Confirmar"; }
   };
 
