@@ -37,13 +37,15 @@
     return "Bs " + s + (dec ? "," + (dec < 10 ? "0" : "") + dec : "");
   }
 
-  // Cuenta de lo que debe una persona. gratisDe(casaca) = cuántas le salen gratis de esa casaca.
+  // Cuenta de lo que debe una persona. gratisDe(casaca) = cuántas de HOMBRE le salen gratis de esa casaca.
+  // Las de mujer siempre se pagan.
   function cuenta(items, casacas, gratisDe) {
     var lineas = [], total = 0;
     casacas.forEach(function (k) {
-      var n = items.filter(function (i) { return i.casaca === k.id; }).length;
+      var de = items.filter(function (i) { return i.casaca === k.id; }), n = de.length;
       if (!n) return;
-      var g = Math.min(n, Math.max(0, gratisDe(k) || 0));
+      var nh = de.filter(function (i) { return i.genero === "hombre"; }).length;
+      var g = Math.min(nh, Math.max(0, gratisDe(k) || 0));
       var precio = +k.precio || 0, sub = (n - g) * precio;
       total += sub;
       lineas.push({ id: k.id, nombre: k.nombre, n: n, gratis: g, pagan: n - g, precio: precio, subtotal: sub });

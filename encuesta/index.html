@@ -11,13 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=6">
+<link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
     <img src="../img/logo-s.png" alt="Socios Jrs">
-    <div><h1 class="A">Pedido de casacas</h1><p id="sub">Carnaval 2027</p></div>
+    <div style="flex:1;min-width:0"><h1 class="A">Pedido de casacas</h1><p id="sub">Carnaval 2027</p></div>
+    <button type="button" class="top-btn hidden" id="cambiarBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver al menú principal</button>
   </div>
 </header>
 
@@ -48,6 +49,7 @@
       <p class="muted small" id="holaTxt"></p>
       <div class="draft hidden" id="draftNote"><span>Recuperamos lo que estabas llenando. Todavía no está enviado.</span><button type="button" class="lnk" id="draftOff">Volver a lo enviado</button></div>
     </div>
+    <div id="avisoGratis"></div>
     <div id="grupos"></div>
     <div id="casacas"></div>
   </section>
@@ -71,7 +73,7 @@
     </div>
     <div class="card"><h3>Tu pedido</h3><ul class="list" id="doneList"></ul></div>
     <button class="btn full ghost" id="editBtn">Modificar mi pedido</button>
-    <button class="btn full ghost" id="outBtn" style="margin-top:10px">Salir</button>
+    <button class="btn full ghost" id="outBtn" style="margin-top:10px">Volver al menú principal</button>
   </section>
 </main>
 
@@ -85,6 +87,7 @@
 <div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sheet">
     <h2 class="A" id="shT">Confirmá tu pedido</h2>
+    <div id="shGratis"></div>
     <ul class="list" id="shList"></ul>
     <div id="shCuenta"></div>
     <p class="muted small" id="shNote" style="margin-top:10px"></p>
@@ -95,7 +98,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=6"></script>
+<script src="api.js?v=8"></script>
 <script>
 (function () {
   var E = window.Enc, $ = function (id) { return document.getElementById(id); };
@@ -106,6 +109,7 @@
   function vista(id) {
     ["vLoad", "vLogin", "vForm", "vDone"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); });
     $("bar").classList.toggle("hidden", id !== "vForm");
+    $("cambiarBtn").classList.toggle("hidden", !(id === "vForm" || id === "vDone"));
     window.scrollTo(0, 0);
   }
 
@@ -153,7 +157,7 @@
   function precioHtml(k) {
     var h = "";
     if (+k.precio > 0) h += "<span>" + E.bs(k.precio) + " c/u</span>";
-    if (+k.gratis > 0) h += '<span class="free">' + (+k.gratis === 1 ? "1 gratis para vos" : k.gratis + " gratis para vos") + "</span>";
+    if (+k.gratis > 0 && maxDe(k.id, "hombre") !== 0) h += '<span class="free">' + (+k.gratis === 1 ? "La de hombre es gratis para vos" : k.gratis + " de hombre gratis para vos") + "</span>";
     return h ? '<div class="price">' + h + "</div>" : "";
   }
   function cuentaDe(it) { return E.cuenta(it, D.casacas, function (k) { return k.gratis; }); }
@@ -162,11 +166,33 @@
     var h = '<div class="cuenta">';
     c.lineas.forEach(function (l) {
       var det = l.n + (l.n === 1 ? " casaca" : " casacas");
-      if (l.gratis) det += ", " + l.gratis + " gratis";
+      if (l.gratis) det += ", " + l.gratis + " de hombre gratis";
       var val = l.pagan && l.precio ? l.pagan + " × " + E.bs(l.precio) + " = " + E.bs(l.subtotal) : (l.precio ? "Bs 0" : (l.gratis === l.n ? "Gratis" : "Sin precio"));
       h += '<div class="ln"><span>' + E.esc(l.nombre) + ": " + det + "</span><b>" + val + "</b></div>";
     });
     return h + '<div class="tot"><span>Total</span><b>' + E.bs(c.total) + "</b></div></div>";
+  }
+
+  // ---------- casacas gratis que todavía no pidió ----------
+  function gratisPendientes() {
+    var out = [];
+    D.casacas.forEach(function (k) {
+      var g = Math.min(+k.gratis || 0, Math.min(maxDe(k.id, "hombre"), 10));
+      var tiene = P[k.id] ? P[k.id].hombre.length : 0;
+      if (g > tiene) out.push({ id: k.id, nombre: k.nombre, faltan: g - tiene });
+    });
+    return out;
+  }
+  function textoGratis(f) {
+    return f.faltan === 1 ? "Te corresponde 1 " + f.nombre + " de hombre gratis" : "Te corresponden " + f.faltan + " " + f.nombre + " de hombre gratis";
+  }
+  function pintarAvisoGratis() {
+    var h = "";
+    gratisPendientes().forEach(function (f) {
+      h += '<div class="gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>' +
+        "<div><b>" + E.esc(textoGratis(f)) + '</b><span>Todavía no la pediste. Sumala y elegí tu talla.</span></div><button type="button" class="btn sm" data-a="irGratis" data-c="' + f.id + '">Pedirla</button></div>';
+    });
+    $("avisoGratis").innerHTML = h;
   }
 
   // ---------- pintar formulario ----------
@@ -190,6 +216,7 @@
 
   function pintar() {
     pintarGrupos();
+    pintarAvisoGratis();
     var h = "";
     D.casacas.forEach(function (k) {
       var c = k.id, p = P[c];
@@ -243,6 +270,15 @@
     $("totTx").textContent = (c.total > 0 ? cant + " · " : "") + (faltan ? "falta completar " + faltan : (D.enviado ? "reemplaza el anterior" : "revisá antes de enviar"));
   }
 
+  $("avisoGratis").addEventListener("click", function (e) {
+    var b = e.target.closest('[data-a="irGratis"]'); if (!b) return;
+    var c = b.dataset.c;
+    if (puedeSumar(c, "hombre")) P[c].hombre.push(null);
+    pintar();
+    var card = document.querySelector('#casacas [data-a="menos"][data-c="' + c + '"]');
+    if (card) card.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+    E.toast("Ahora elegí tu talla");
+  });
   $("casacas").addEventListener("click", function (e) {
     var b = e.target.closest("[data-a]"); if (!b || b.tagName === "INPUT") return;
     var c = b.dataset.c, a = b.dataset.a, i = +b.dataset.i, p = P[c];
@@ -294,6 +330,8 @@
       return;
     }
     lista($("shList"), it);
+    var gp = gratisPendientes();
+    $("shGratis").innerHTML = gp.map(function (f) { return '<div class="gift sm"><div><b>' + E.esc(textoGratis(f)) + "</b><span>No la estás pidiendo. Si la querés, tocá Volver y sumala.</span></div></div>"; }).join("");
     $("shCuenta").innerHTML = cuentaHtml(cuentaDe(it));
     $("shNote").textContent = D.cierre ? "Podés modificarlo hasta el " + E.fecha(D.cierre) + "." : "Podés modificarlo mientras la encuesta siga abierta.";
     $("shErr").textContent = "";
@@ -416,7 +454,16 @@
 
   $("editBtn").onclick = function () { abrirForm(); };
   $("draftOff").onclick = function () { borrarBorrador(); cargarPedido(); editando = false; mostrarHecho(); };
-  $("outBtn").onclick = function () { E.borrarSesion(SK); location.reload(); };
+  function cambiarPersona() {
+    editando = false; E.borrarSesion(SK); ses = null; D = null; P = {};
+    $("sheet").classList.remove("on");
+    $("pass").value = ""; $("loginErr").textContent = "";
+    $("who").value = ""; E.ddSync($("who"));
+    $("sub").textContent = "Carnaval 2027";
+    vista("vLogin");
+  }
+  $("outBtn").onclick = cambiarPersona;
+  $("cambiarBtn").onclick = cambiarPersona;
 
   $("pass").addEventListener("input", function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
   $("pass").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
