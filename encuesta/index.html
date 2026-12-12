@@ -32,7 +32,7 @@
       <h2 class="A">Entrá con tu clave</h2>
       <p class="muted small">Elegí tu nombre y poné la clave que te pasó la Directiva. Es personal, no la compartas.</p>
       <label class="f" for="who">Tu nombre</label>
-      <select id="who" class="in"><option value="">Elegí tu nombre</option></select>
+      <select id="who" class="in" aria-label="Tu nombre"><option value="">Elegí tu nombre</option></select>
       <label class="f" for="pass">Clave</label>
       <input id="pass" class="in code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="······">
       <div class="err" id="loginErr"></div>
@@ -58,6 +58,16 @@
       <h2 class="A">Pedido recibido</h2>
       <p class="muted small" id="doneTxt"></p>
     </div>
+    <div class="card pay hidden" id="payCard">
+      <h3 style="margin-bottom:0">Total a pagar</h3>
+      <p class="big" id="payTot"></p>
+      <div class="cuenta" id="payCuenta" style="text-align:left"></div>
+      <div id="qrWrap" class="hidden">
+        <img class="qr" id="qrImg" alt="QR de pago Socios Jrs">
+        <a class="btn full navy" id="qrDl" download="QR pago Socios Jrs.jpg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Descargar QR</a>
+        <p class="note">Escanealo desde la app de tu banco o descargalo y subilo como imagen.</p>
+      </div>
+    </div>
     <div class="card"><h3>Tu pedido</h3><ul class="list" id="doneList"></ul></div>
     <button class="btn full ghost" id="editBtn">Modificar mi pedido</button>
     <button class="btn full ghost" id="outBtn" style="margin-top:10px">Salir</button>
@@ -75,6 +85,7 @@
   <div class="sheet">
     <h2 class="A" id="shT">Confirmá tu pedido</h2>
     <ul class="list" id="shList"></ul>
+    <div id="shCuenta"></div>
     <p class="muted small" id="shNote" style="margin-top:10px"></p>
     <div class="err" id="shErr"></div>
     <div class="actions"><button class="btn ghost" id="shBack">Volver</button><button class="btn" id="shOk">Confirmar</button></div>
@@ -137,6 +148,26 @@
     return "Máximo " + m;
   }
 
+  // ---------- precio ----------
+  function precioHtml(k) {
+    var h = "";
+    if (+k.precio > 0) h += "<span>" + E.bs(k.precio) + " c/u</span>";
+    if (+k.gratis > 0) h += '<span class="free">' + (+k.gratis === 1 ? "1 gratis para vos" : k.gratis + " gratis para vos") + "</span>";
+    return h ? '<div class="price">' + h + "</div>" : "";
+  }
+  function cuentaDe(it) { return E.cuenta(it, D.casacas, function (k) { return k.gratis; }); }
+  function cuentaHtml(c) {
+    if (!c.lineas.length) return "";
+    var h = '<div class="cuenta">';
+    c.lineas.forEach(function (l) {
+      var det = l.n + (l.n === 1 ? " casaca" : " casacas");
+      if (l.gratis) det += ", " + l.gratis + " gratis";
+      var val = l.pagan && l.precio ? l.pagan + " × " + E.bs(l.precio) + " = " + E.bs(l.subtotal) : (l.precio ? "Bs 0" : (l.gratis === l.n ? "Gratis" : "Sin precio"));
+      h += '<div class="ln"><span>' + E.esc(l.nombre) + ": " + det + "</span><b>" + val + "</b></div>";
+    });
+    return h + '<div class="tot"><span>Total</span><b>' + E.bs(c.total) + "</b></div></div>";
+  }
+
   // ---------- pintar formulario ----------
   function pintarGrupos() {
     var h = "";
@@ -163,7 +194,7 @@
       var c = k.id, p = P[c];
       var mh = maxDe(c, "hombre"), mm = maxDe(c, "mujer");
       if (mh === 0 && mm === 0) return;
-      h += '<div class="card shirt"><div class="ph">' + (k.img ? '<img src="' + E.esc(E.img(k.img)) + '" alt="Casaca ' + E.esc(k.nombre) + '" loading="lazy">' : '<span class="q">' + E.esc(k.nombre) + "</span>") + '</div><div class="body"><h2 class="A">' + E.esc(k.nombre) + "</h2>";
+      h += '<div class="card shirt"><div class="ph">' + (k.img ? '<img src="' + E.esc(E.img(k.img)) + '" alt="Casaca ' + E.esc(k.nombre) + '" loading="lazy">' : '<span class="q">' + E.esc(k.nombre) + "</span>") + '</div><div class="body"><h2 class="A">' + E.esc(k.nombre) + "</h2>" + precioHtml(k);
 
       if (mh !== 0) {
         h += '<div class="sec"><div class="hd"><b>De hombre, para vos</b><span class="lim">' + textoLimite(c, "hombre") + "</span></div>" +
@@ -205,8 +236,9 @@
   function pintarTotal() {
     var it = items(), n = it.length;
     var faltan = it.filter(function (x) { return !x.talla || (x.genero === "mujer" && !x.para); }).length;
-    $("totN").textContent = n + (n === 1 ? " casaca" : " casacas");
-    $("totTx").textContent = faltan ? "Falta completar " + faltan : (D.enviado ? "Ya enviaste: esto lo reemplaza" : "Revisá antes de enviar");
+    var c = cuentaDe(it), cant = n + (n === 1 ? " casaca" : " casacas");
+    $("totN").textContent = c.total > 0 ? E.bs(c.total) : cant;
+    $("totTx").textContent = (c.total > 0 ? cant + " · " : "") + (faltan ? "falta completar " + faltan : (D.enviado ? "reemplaza el anterior" : "revisá antes de enviar"));
   }
 
   $("casacas").addEventListener("click", function (e) {
@@ -260,6 +292,7 @@
       return;
     }
     lista($("shList"), it);
+    $("shCuenta").innerHTML = cuentaHtml(cuentaDe(it));
     $("shNote").textContent = D.cierre ? "Podés modificarlo hasta el " + E.fecha(D.cierre) + "." : "Podés modificarlo mientras la encuesta siga abierta.";
     $("shErr").textContent = "";
     $("sheet").classList.add("on");
@@ -306,6 +339,15 @@
 
   function mostrarHecho() {
     lista($("doneList"), D.pedido);
+    var c = cuentaDe(D.pedido);
+    $("payCard").classList.toggle("hidden", !(c.total > 0));
+    $("payTot").textContent = E.bs(c.total);
+    $("payCuenta").innerHTML = cuentaHtml(c).replace('<div class="cuenta">', "").replace(/<\/div>$/, "");
+    $("qrWrap").classList.toggle("hidden", !D.qr);
+    if (D.qr) {
+      $("qrImg").src = D.qr; $("qrDl").href = D.qr;
+      $("qrDl").setAttribute("download", "QR pago Socios Jrs." + (/^data:image\/png/.test(D.qr) ? "png" : "jpg"));
+    }
     $("doneTxt").textContent = D.abierta
       ? (D.cierre ? "Lo podés modificar hasta el " + E.fecha(D.cierre) + "." : "Lo podés modificar mientras la encuesta siga abierta.")
       : "La encuesta ya cerró. Este es el pedido que quedó registrado.";
@@ -369,6 +411,7 @@
     $("who").innerHTML = '<option value="">Elegí tu nombre</option>' + pub.usuarios.map(function (u) {
       return '<option value="' + u.id + '">' + E.esc(u.nombre) + "</option>";
     }).join("");
+    E.dd(document);
     ses = E.leerSesion(SK);
     if (ses) {
       try { var r = await entrar(); if (r.ok) return; } catch (e) {}

@@ -20,6 +20,7 @@ create table if not exists public.enc_config (
   pin_bloqueo      timestamptz
 );
 insert into public.enc_config (id) values (1) on conflict do nothing;
+alter table public.enc_config add column if not exists qr text;   -- imagen del QR de pago (data URL)
 
 create table if not exists public.enc_casacas (
   id             text primary key,
@@ -31,6 +32,10 @@ create table if not exists public.enc_casacas (
   permite_mujer  boolean not null default true,
   max_mujer      int check (max_mujer is null or max_mujer >= 0)                -- null = sin límite
 );
+
+alter table public.enc_casacas add column if not exists precio numeric(10,2) not null default 0;
+alter table public.enc_casacas add column if not exists gratis_comparsero int not null default 0;
+alter table public.enc_casacas add column if not exists gratis_invitado int not null default 0;
 
 create table if not exists public.enc_usuarios (
   id        bigint generated always as identity primary key,
@@ -90,6 +95,8 @@ insert into public.enc_casacas (id, nombre, img, orden, max_hombre, permite_muje
   ('alterna', 'Alterna', 'img/alterna.jpg', 2, 1, true),
   ('n3',      'Nº 3',    'img/n3.jpg',              3, 1, false)
 on conflict (id) do nothing;
+-- La Nº 3: una gratis por comparsero (se cambia desde el panel)
+update public.enc_casacas set gratis_comparsero = 1 where id = 'n3' and gratis_comparsero = 0 and precio = 0;
 
 -- ---------- comparseros iniciales ----------
 -- La clave se genera sola; el panel te la muestra para pasársela a cada uno.
@@ -132,10 +139,10 @@ language sql stable security definer set search_path = public as $$
           (select t.maximo from enc_topes t where t.usuario_id = p_u and t.genero = 'hombre'
              and t.casacas = array[c.id] order by t.id desc limit 1),
           c.max_hombre),
-        'mujer', case when not c.permite_mujer then 0 else coalesce(
+        'mujer', coalesce(
           (select t.maximo from enc_topes t where t.usuario_id = p_u and t.genero = 'mujer'
              and t.casacas = array[c.id] order by t.id desc limit 1),
-          c.max_mujer) end))
+          case when c.permite_mujer then c.max_mujer else 0 end)))
       from enc_casacas c where c.activa), '{}'::jsonb),
     'grupos', coalesce((
       select jsonb_agg(jsonb_build_object('casacas', t.casacas, 'genero', t.genero, 'maximo', t.maximo) order by t.id)
@@ -199,8 +206,11 @@ begin
     'usuario', jsonb_build_object('id', u.id, 'nombre', u.nombre, 'tipo', u.tipo),
     'abierta', c.abierta and (c.cierre is null or now() < c.cierre),
     'cierre', c.cierre, 'lote', c.lote, 'mensaje', c.mensaje,
-    'casacas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nombre', k.nombre, 'img', k.img) order by k.orden, k.nombre)
+    'casacas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nombre', k.nombre, 'img', k.img, 'precio', k.precio,
+                           'gratis', case when u.tipo = 'invitado' then k.gratis_invitado else k.gratis_comparsero end)
+                           order by k.orden, k.nombre)
                          from enc_casacas k where k.activa), '[]'::jsonb),
+    'qr', c.qr,
     'reglas', enc_reglas(u.id),
     'enviado', (select jsonb_build_object('enviado', e.enviado, 'actualizado', e.actualizado)
                 from enc_envios e where e.usuario_id = u.id and e.lote = c.lote),
@@ -307,13 +317,32 @@ begin
       cierre = nullif(p_d->>'cierre', '')::timestamptz where id = 1;
 
   elsif p_accion = 'casaca' then
-    insert into enc_casacas (id, nombre, img, orden, activa, max_hombre, permite_mujer, max_mujer)
+    insert into enc_casacas (id, nombre, img, orden, activa, max_hombre, permite_mujer, max_mujer, precio, gratis_comparsero, gratis_invitado)
     values (p_d->>'id', trim(p_d->>'nombre'), nullif(trim(p_d->>'img'), ''), coalesce((p_d->>'orden')::int, 0),
             coalesce((p_d->>'activa')::boolean, true), (p_d->>'max_hombre')::int,
-            coalesce((p_d->>'permite_mujer')::boolean, true), (p_d->>'max_mujer')::int)
+            coalesce((p_d->>'permite_mujer')::boolean, true), (p_d->>'max_mujer')::int,
+            greatest(coalesce((p_d->>'precio')::numeric, 0), 0),
+            greatest(coalesce((p_d->>'gratis_comparsero')::int, 0), 0), greatest(coalesce((p_d->>'gratis_invitado')::int, 0), 0))
     on conflict (id) do update set nombre = excluded.nombre, img = excluded.img, orden = excluded.orden,
       activa = excluded.activa, max_hombre = excluded.max_hombre,
-      permite_mujer = excluded.permite_mujer, max_mujer = excluded.max_mujer;
+      permite_mujer = excluded.permite_mujer, max_mujer = excluded.max_mujer,
+      precio = excluded.precio, gratis_comparsero = excluded.gratis_comparsero, gratis_invitado = excluded.gratis_invitado;
+
+  elsif p_accion = 'qr' then
+    if coalesce(p_d->>'qr', '') <> '' and (left(p_d->>'qr', 11) <> 'data:image/' or length(p_d->>'qr') > 1500000) then
+      return jsonb_build_object('ok', false, 'motivo', 'qr');
+    end if;
+    update enc_config set qr = nullif(p_d->>'qr', '') where id = 1;
+
+  elsif p_accion = 'limites_casaca' then
+    -- p_d = {casaca, genero, valores: {usuario_id: maximo o null}}
+    delete from enc_topes t
+      where t.usuario_id in (select (jsonb_object_keys(p_d->'valores'))::bigint)
+        and t.genero = p_d->>'genero' and t.casacas = array[p_d->>'casaca'];
+    insert into enc_topes (usuario_id, casacas, genero, maximo)
+      select v.key::bigint, array[p_d->>'casaca'], p_d->>'genero', greatest((v.value #>> '{}')::int, 0)
+      from jsonb_each(p_d->'valores') v
+      where jsonb_typeof(v.value) = 'number' or (jsonb_typeof(v.value) = 'string' and v.value #>> '{}' ~ '^[0-9]+$');
 
   elsif p_accion = 'usuario' then
     if nullif(p_d->>'id', '') is null then
@@ -366,7 +395,9 @@ begin
   return jsonb_build_object(
     'ok', true,
     'config', jsonb_build_object('abierta', c.abierta, 'cierre', c.cierre, 'lote', c.lote, 'mensaje', c.mensaje,
-                                 'abierta_ahora', c.abierta and (c.cierre is null or now() < c.cierre)),
+                                 'abierta_ahora', c.abierta and (c.cierre is null or now() < c.cierre),
+                                 'qr_listo', c.qr is not null,
+                                 'qr', case when coalesce((p_d->>'con_qr')::boolean, false) or p_accion = 'qr' then c.qr end),
     'casacas', coalesce((select jsonb_agg(to_jsonb(k) order by k.orden, k.nombre) from enc_casacas k), '[]'::jsonb),
     'usuarios', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'nombre', u.nombre, 'tipo', u.tipo,
                            'clave', u.clave, 'activo', u.activo, 'bloqueado', u.bloqueo is not null and u.bloqueo > now())

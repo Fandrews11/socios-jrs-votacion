@@ -89,6 +89,22 @@
   }
   function deLocal(v) { return v ? new Date(v).toISOString() : ""; }
 
+  function gratisDe(u) { return function (k) { return u && u.tipo === "invitado" ? k.gratis_invitado : k.gratis_comparsero; }; }
+  function deuda(uid) {
+    var u = usuario(uid);
+    return E.cuenta(itemsLote().filter(function (i) { return i.usuario_id === uid; }), A.casacas, gratisDe(u)).total;
+  }
+  function propiosTxt(uid) {
+    return A.topes.filter(function (t) { return t.usuario_id === uid; }).map(function (t) {
+      if (t.casacas.length === 1 && t.genero !== "ambos") return nomCasaca(t.casacas[0]) + " " + t.genero + ": " + t.maximo;
+      return textoTope(t);
+    });
+  }
+  function tagsLims(uid) {
+    var l = propiosTxt(uid);
+    return l.length ? '<div class="tag-lims">' + l.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div>" : "";
+  }
+
   function matriz() {
     var it = itemsLote(), filas = [];
     A.casacas.forEach(function (c) {
@@ -115,6 +131,7 @@
     h += ({ resumen: vResumen, quien: vQuien, usuarios: vUsuarios, casacas: vCasacas, ajustes: vAjustes })[tab]();
     var y = window.scrollY;
     $("main").innerHTML = h;
+    E.dd($("main"));
     window.scrollTo(0, y);
   }
 
@@ -122,7 +139,8 @@
     var act = activos(), it = itemsLote();
     var llenaron = act.filter(function (u) { return envioDe(u.id); }).length;
     var c = A.config, h = "";
-    h += '<div class="kpis"><div class="kpi"><b>' + llenaron + "/" + act.length + '</b><span>Llenaron</span></div><div class="kpi"><b>' + (act.length - llenaron) + '</b><span>Faltan</span></div><div class="kpi"><b>' + it.length + "</b><span>Casacas</span></div></div>";
+    var cobrar = 0; A.usuarios.forEach(function (u) { cobrar += deuda(u.id); });
+    h += '<div class="kpis k4"><div class="kpi"><b>' + llenaron + "/" + act.length + '</b><span>Llenaron</span></div><div class="kpi"><b>' + (act.length - llenaron) + '</b><span>Faltan</span></div><div class="kpi"><b>' + it.length + '</b><span>Casacas</span></div><div class="kpi"><b>' + E.bs(cobrar).replace("Bs ", "") + "</b><span>Bs a cobrar</span></div></div>";
 
     h += '<div class="card"><h3>Encuesta</h3><div class="estado ' + (c.abierta_ahora ? "on" : "off") + '" style="margin-bottom:10px"><span class="dot"></span><span>' +
       (c.abierta_ahora ? (c.cierre ? "Abierta hasta el " + E.fecha(c.cierre) : "Abierta, sin hora de cierre") : (c.abierta && c.cierre ? "Cerrada: venció el " + E.fecha(c.cierre) : "Cerrada")) +
@@ -163,7 +181,8 @@
       h += '<div class="person"><div class="l1"><b>' + esc(u.nombre) + "</b>" + chipTipo(u.tipo) +
         (e ? '<span class="chip ok">Llenó</span>' : '<span class="chip no">Falta</span>') + "</div>";
       if (e) {
-        h += '<div class="l2">' + its.length + (its.length === 1 ? " casaca" : " casacas") + " · " + (e.actualizado !== e.enviado ? "modificado el " + E.fecha(e.actualizado) : "enviado el " + E.fecha(e.enviado)) + "</div>";
+        var dd = deuda(u.id);
+        h += '<div class="l2">' + its.length + (its.length === 1 ? " casaca" : " casacas") + (dd > 0 ? ' · <span class="amt">Debe ' + E.bs(dd) + "</span>" : "") + " · " + (e.actualizado !== e.enviado ? "modificado el " + E.fecha(e.actualizado) : "enviado el " + E.fecha(e.enviado)) + "</div>";
         if (abierto[u.id]) {
           h += '<ul class="list" style="margin-top:6px">' + (its.length ? its.map(function (i) {
             return "<li><span>" + esc(nomCasaca(i.casaca)) + ", " + (i.genero === "hombre" ? "hombre" : "mujer: " + esc(i.para)) + '</span><span class="t">' + i.talla + "</span></li>";
@@ -185,7 +204,7 @@
       var lims = A.topes.filter(function (t) { return t.usuario_id === u.id; }).length;
       h += '<div class="person"' + (u.activo ? "" : ' style="opacity:.55"') + '><div class="l1"><b>' + esc(u.nombre) + "</b>" + chipTipo(u.tipo) +
         (u.activo ? "" : '<span class="chip no">Desactivado</span>') + (u.bloqueado ? '<span class="chip lock">Bloqueado</span>' : "") + "</div>" +
-        '<div class="l2">Clave <span class="clave">' + esc(u.clave) + "</span>" + (lims ? " · " + lims + (lims === 1 ? " límite propio" : " límites propios") : "") + "</div>" +
+        '<div class="l2">Clave <span class="clave">' + esc(u.clave) + "</span></div>" + tagsLims(u.id) +
         '<div class="acts"><button class="btn sm" data-x="copiar" data-id="' + u.id + '">Copiar mensaje</button>' +
         '<button class="btn ghost sm" data-x="limites" data-id="' + u.id + '">Límites</button>' +
         '<button class="btn ghost sm" data-x="tipo" data-id="' + u.id + '">Pasar a ' + (u.tipo === "invitado" ? "comparsero" : "invitado") + "</button>" +
@@ -203,18 +222,36 @@
   }
 
   function vCasacas() {
-    var h = '<p class="note" style="margin:0 0 12px">Estos son los límites para todos. Para cambiarle el límite a una sola persona, andá a Usuarios y tocá Límites. Campo vacío = sin límite.</p>';
+    var con = A.usuarios.filter(function (u) { return A.topes.some(function (t) { return t.usuario_id === u.id; }); });
+    var h = '<div class="card"><h3>Límites por persona</h3><p class="note" style="margin-top:0">Lo que le pongas a una persona reemplaza el límite general solo para ella. Así también habilitás una casaca de mujer a quien vos quieras.</p>' +
+      '<select class="in" id="pickU" aria-label="Elegí una persona"><option value="">Elegí una persona</option>' +
+      A.usuarios.map(function (u) { return '<option value="' + u.id + '">' + esc(u.nombre) + "</option>"; }).join("") + "</select>";
+    if (con.length) {
+      h += '<div style="margin-top:8px">' + con.map(function (u) {
+        return '<div class="person"><div class="l1"><b>' + esc(u.nombre) + '</b><button class="btn ghost sm" data-x="limites" data-id="' + u.id + '">Editar</button></div>' + tagsLims(u.id) + "</div>";
+      }).join("") + "</div>";
+    }
+    h += "</div>";
+
     A.casacas.forEach(function (c) {
-      h += '<div class="card" data-casaca="' + esc(c.id) + '"><div class="grid2"><div><label class="f" style="margin-top:0">Nombre</label><input class="in" data-k="nombre" value="' + esc(c.nombre) + '"></div>' +
-        '<div><label class="f" style="margin-top:0">Foto</label><select class="in" data-k="img"><option value="">Sin foto</option>' +
+      var habil = A.topes.filter(function (t) { return t.usuario_id != null && t.genero === "mujer" && t.casacas.length === 1 && t.casacas[0] === c.id && t.maximo > 0; }).length;
+      h += '<div class="card" data-casaca="' + esc(c.id) + '"><h2 class="A" style="font-size:22px;margin-bottom:4px">' + esc(c.nombre) + "</h2>" +
+        '<div class="grid2"><div><label class="f">Nombre</label><input class="in" data-k="nombre" value="' + esc(c.nombre) + '"></div>' +
+        '<div><label class="f">Foto</label><select class="in" data-k="img" aria-label="Foto de ' + esc(c.nombre) + '"><option value="">Sin foto</option>' +
         IMGS.map(function (i) { return '<option value="' + i[0] + '"' + (c.img === i[0] ? " selected" : "") + ">" + i[1] + "</option>"; }).join("") +
         (c.img && !IMGS.some(function (i) { return i[0] === c.img; }) ? '<option value="' + esc(c.img) + '" selected>' + esc(c.img) + "</option>" : "") + "</select></div></div>" +
-        '<div class="grid2"><div><label class="f">Máx. hombre por persona</label><input class="in" data-k="max_hombre" type="number" min="0" inputmode="numeric" value="' + (c.max_hombre == null ? "" : c.max_hombre) + '" placeholder="Sin límite"></div>' +
-        '<div><label class="f">Máx. mujer por persona</label><input class="in" data-k="max_mujer" type="number" min="0" inputmode="numeric" value="' + (c.max_mujer == null ? "" : c.max_mujer) + '" placeholder="Sin límite"></div></div>' +
-        '<label class="toggle">Se pide de mujer (para regalar)<input type="checkbox" data-k="permite_mujer"' + (c.permite_mujer ? " checked" : "") + "></label>" +
-        '<label class="toggle" style="padding-top:0">Aparece en la encuesta<input type="checkbox" data-k="activa"' + (c.activa ? " checked" : "") + "></label>" +
-        '<div class="grid2"><div><label class="f" style="margin-top:0">Orden</label><input class="in" data-k="orden" type="number" inputmode="numeric" value="' + c.orden + '"></div>' +
-        '<div style="display:flex;align-items:flex-end"><button class="btn navy full" data-x="guardarCasaca" data-id="' + esc(c.id) + '">Guardar</button></div></div></div>';
+        '<div class="grid2"><div><label class="f">Precio (Bs)</label><input class="in" data-k="precio" type="number" min="0" step="0.5" inputmode="decimal" value="' + (+c.precio || "") + '" placeholder="0"></div>' +
+        '<div><label class="f">Orden</label><input class="in" data-k="orden" type="number" inputmode="numeric" value="' + c.orden + '"></div></div>' +
+        '<div class="grid2"><div><label class="f">Gratis comparsero</label><input class="in" data-k="gratis_comparsero" type="number" min="0" inputmode="numeric" value="' + (c.gratis_comparsero || "") + '" placeholder="0"></div>' +
+        '<div><label class="f">Gratis invitado</label><input class="in" data-k="gratis_invitado" type="number" min="0" inputmode="numeric" value="' + (c.gratis_invitado || "") + '" placeholder="0"></div></div>' +
+        '<p class="note">Gratis = cuántas de esta casaca no paga cada persona (de hombre o de mujer). El resto se cobra al precio.</p>' +
+        '<div class="grid2"><div><label class="f">Máx. hombre</label><input class="in" data-k="max_hombre" type="number" min="0" inputmode="numeric" value="' + (c.max_hombre == null ? "" : c.max_hombre) + '" placeholder="Sin límite"></div>' +
+        '<div><label class="f">Máx. mujer</label><input class="in" data-k="max_mujer" type="number" min="0" inputmode="numeric" value="' + (c.max_mujer == null ? "" : c.max_mujer) + '" placeholder="Sin límite"></div></div>' +
+        '<label class="toggle">De mujer habilitada para todos<input type="checkbox" data-k="permite_mujer"' + (c.permite_mujer ? " checked" : "") + "></label>" +
+        (c.permite_mujer ? "" : '<p class="note" style="margin-top:-4px">Apagado: solo la pueden pedir de mujer las personas que habilites. Ahora: <b>' + habil + (habil === 1 ? " persona" : " personas") + "</b>.</p>") +
+        '<label class="toggle">Aparece en la encuesta<input type="checkbox" data-k="activa"' + (c.activa ? " checked" : "") + "></label>" +
+        '<div class="grid2" style="margin-top:8px"><button class="btn ghost" data-x="porPersona" data-id="' + esc(c.id) + '">' + (c.permite_mujer ? "Por persona" : "Habilitar mujer") + "</button>" +
+        '<button class="btn navy" data-x="guardarCasaca" data-id="' + esc(c.id) + '">Guardar</button></div></div>';
     });
     h += '<button class="btn ghost full" data-x="nuevaCasaca" style="margin-bottom:14px">+ Agregar casaca</button>';
     var gl = A.topes.filter(function (t) { return t.usuario_id == null; });
@@ -222,6 +259,33 @@
       (gl.length ? gl.map(function (t) { return "<li><span>" + esc(textoTope(t)) + '</span><button class="btn danger sm" data-x="borrarTope" data-id="' + t.id + '">Quitar</button></li>'; }).join("") : '<li><span class="muted">Ninguno.</span></li>') +
       "</ul>" + formTope("g") + "</div>";
     return h;
+  }
+
+  // ---------- límites de una casaca para todas las personas ----------
+  function abrirPorPersona(cid) {
+    var c = casaca(cid);
+    function val(uid, g) {
+      var t = A.topes.find(function (t) { return t.usuario_id === uid && t.genero === g && t.casacas.length === 1 && t.casacas[0] === cid; });
+      return t ? t.maximo : "";
+    }
+    var phH = c.max_hombre == null ? "∞" : c.max_hombre;
+    var phM = c.permite_mujer ? (c.max_mujer == null ? "∞" : c.max_mujer) : "No";
+    var h = '<h2 class="A">' + esc(c.nombre) + ": por persona</h2>" +
+      '<p class="note" style="margin-top:0">Vacío = límite general (en gris). ' + (c.permite_mujer ? "" : "De mujer está cerrada para todos: poné cuántas puede pedir cada persona que quieras habilitar. ") + "0 = no puede.</p>" +
+      '<input class="in" id="ppBusca" placeholder="Buscar persona" style="margin:8px 0" autocomplete="off">' +
+      '<div class="who-row head"><span>Persona</span><span style="text-align:center">Hombre</span><span style="text-align:center">Mujer</span></div><div id="ppList">';
+    A.usuarios.forEach(function (u) {
+      h += '<div class="who-row" data-u="' + u.id + '" data-n="' + esc(u.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")) + '"><span class="nm">' + esc(u.nombre) + (u.tipo === "invitado" ? ' <span class="chip i">Inv</span>' : "") + "</span>" +
+        '<input class="in" type="number" min="0" inputmode="numeric" data-g="hombre" aria-label="Hombre, ' + esc(u.nombre) + '" value="' + val(u.id, "hombre") + '" placeholder="' + phH + '">' +
+        '<input class="in" type="number" min="0" inputmode="numeric" data-g="mujer" aria-label="Mujer, ' + esc(u.nombre) + '" value="' + val(u.id, "mujer") + '" placeholder="' + phM + '"></div>';
+    });
+    h += '</div><div class="actions"><button class="btn ghost" data-x="cerrarHoja">Cerrar</button><button class="btn" data-x="guardarPorPersona" data-id="' + esc(cid) + '">Guardar</button></div>';
+    $("sheetBody").innerHTML = h;
+    $("sheet").classList.add("on");
+    $("ppBusca").addEventListener("input", function () {
+      var f = this.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      $("ppList").querySelectorAll(".who-row").forEach(function (r) { r.style.display = r.dataset.n.indexOf(f) > -1 ? "" : "none"; });
+    });
   }
 
   function formTope(pref) {
@@ -232,8 +296,35 @@
       '<button class="btn ghost full" style="margin-top:10px" data-x="agregarTope" data-p="' + pref + '">Agregar tope</button></div>';
   }
 
+  var qrData = null, qrCargado = false;
+  function cargarQr() {
+    E.rpc("enc_admin", { p_pin: PIN, p_accion: "todo", p_d: { con_qr: true } }).then(function (r) {
+      if (!r.ok) return; qrData = r.config.qr || null; qrCargado = true; if (tab === "ajustes") pintar();
+    }, function () {});
+  }
+  function achicar(file) {
+    return new Promise(function (ok, mal) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var max = 1100, w = im.width, h = im.height, f = Math.min(1, max / Math.max(w, h));
+          var cv = document.createElement("canvas"); cv.width = Math.round(w * f); cv.height = Math.round(h * f);
+          var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+          ok(cv.toDataURL("image/jpeg", 0.92));
+        };
+        im.onerror = mal; im.src = fr.result;
+      };
+      fr.onerror = mal; fr.readAsDataURL(file);
+    });
+  }
   function vAjustes() {
-    return '<div class="card"><h3>Link para los comparseros</h3><p class="small" style="word-break:break-all">' + esc(LINK) + '</p><button class="btn ghost sm" style="margin-top:10px" data-x="copiarLink">Copiar link</button></div>' +
+    if (!qrCargado) cargarQr();
+    var qr = '<div class="card"><h3>QR de pago</h3><p class="note" style="margin-top:0">Les aparece al final del pedido con el total a pagar, y lo pueden descargar.</p><div class="qrbox" style="margin-top:10px">' +
+      (qrData ? '<img src="' + qrData + '" alt="QR de pago actual">' : '<span class="muted small">' + (qrCargado ? "Todavía no hay QR cargado." : "Cargando...") + "</span>") +
+      '<div style="display:flex;flex-direction:column;gap:8px"><label class="btn sm file-btn">' + (qrData ? "Cambiar QR" : "Subir QR") + '<input type="file" accept="image/*" id="qrFile"></label>' +
+      (qrData ? '<button class="btn danger sm" data-x="quitarQr">Quitar</button>' : "") + "</div></div></div>";
+    return qr + '<div class="card"><h3>Link para los comparseros</h3><p class="small" style="word-break:break-all">' + esc(LINK) + '</p><button class="btn ghost sm" style="margin-top:10px" data-x="copiarLink">Copiar link</button></div>' +
       '<div class="card"><h3>Cambiar PIN del panel</h3><input id="nuevoPin" class="in code" type="password" inputmode="numeric" maxlength="12" placeholder="Nuevo PIN">' +
       '<button class="btn navy full" style="margin-top:10px" data-x="pin">Cambiar PIN</button></div>' +
       '<button class="btn ghost full" data-x="salir">Salir del panel</button>';
@@ -247,12 +338,12 @@
       var t = propios.find(function (t) { return t.genero === g && t.casacas.length === 1 && t.casacas[0] === c; });
       return t ? t.maximo : "";
     }
-    var h = '<h2 class="A">Límites de ' + esc(u.nombre.split(" ")[0]) + '</h2><p class="note" style="margin-top:0">Vacío = usa el límite general (lo ves en gris). Poné 0 para que no pueda pedir esa.</p>' +
+    var h = '<h2 class="A">Límites de ' + esc(u.nombre.split(" ")[0]) + '</h2><p class="note" style="margin-top:0">Vacío = usa el límite general (lo ves en gris). Poné 0 para que no pueda pedir esa. Donde dice "No", poné un número para habilitarla.</p>' +
       '<div class="lim-row lim-head"><span>Casaca</span><span>Hombre</span><span>Mujer</span></div>';
     A.casacas.filter(function (c) { return c.activa; }).forEach(function (c) {
       h += '<div class="lim-row" data-c="' + esc(c.id) + '"><span><b>' + esc(c.nombre) + "</b></span>" +
         '<input class="in" type="number" min="0" inputmode="numeric" data-g="hombre" value="' + val(c.id, "hombre") + '" placeholder="' + (c.max_hombre == null ? "∞" : c.max_hombre) + '">' +
-        (c.permite_mujer ? '<input class="in" type="number" min="0" inputmode="numeric" data-g="mujer" value="' + val(c.id, "mujer") + '" placeholder="' + (c.max_mujer == null ? "∞" : c.max_mujer) + '">' : '<span class="small muted" style="text-align:center">No aplica</span>') + "</div>";
+        '<input class="in" type="number" min="0" inputmode="numeric" data-g="mujer" value="' + val(c.id, "mujer") + '" placeholder="' + (c.permite_mujer ? (c.max_mujer == null ? "∞" : c.max_mujer) : "No") + '">' + "</div>";
     });
     var grupos = propios.filter(function (t) { return t.casacas.length > 1 || t.genero === "ambos"; });
     h += '<h3 style="margin-top:16px">Topes combinados</h3><ul class="list">' +
@@ -260,6 +351,7 @@
       formTope("u") +
       '<div class="actions"><button class="btn ghost" data-x="cerrarHoja">Cerrar</button><button class="btn" data-x="guardarLimites" data-id="' + uid + '">Guardar límites</button></div>';
     $("sheetBody").innerHTML = h;
+    E.dd($("sheetBody"));
     $("sheet").classList.add("on");
   }
 
@@ -294,7 +386,10 @@
     });
     r.push(["Total", ""].concat(tot).concat([it.length]));
     var act = activos(), ll = act.filter(function (u) { return envioDe(u.id); }).length;
-    r.push([], ["Llenaron", ll], ["Faltan", act.length - ll]);
+    var cob = 0; A.usuarios.forEach(function (u) { cob += deuda(u.id); });
+    r.push([], ["Llenaron", ll], ["Faltan", act.length - ll], ["Total a cobrar (Bs)", cob]);
+    r.push([], ["Precios", "", "Precio Bs", "Gratis comp.", "Gratis inv."]);
+    A.casacas.forEach(function (c) { r.push([c.nombre, "", +c.precio || 0, c.gratis_comparsero || 0, c.gratis_invitado || 0]); });
     var s1 = XLSX.utils.aoa_to_sheet(r); s1["!cols"] = [{ wch: 18 }, { wch: 10 }].concat(E.TALLAS.map(function () { return { wch: 7 }; })).concat([{ wch: 8 }]);
     XLSX.utils.book_append_sheet(wb, s1, "Resumen");
 
@@ -313,7 +408,7 @@
     var cs = A.casacas.filter(function (c) { return c.activa || it.some(function (i) { return i.casaca === c.id; }); });
     var head = ["Nombre", "Tipo", "Estado", "Enviado"];
     cs.forEach(function (c) { head.push(c.nombre + " H", c.nombre + " M"); });
-    head.push("Total");
+    head.push("Total", "Debe Bs");
     var p = [head];
     A.usuarios.filter(function (u) { return u.activo || envioDe(u.id); }).forEach(function (u) {
       var e = envioDe(u.id), mi = it.filter(function (i) { return i.usuario_id === u.id; });
@@ -322,10 +417,10 @@
         row.push(mi.filter(function (i) { return i.casaca === c.id && i.genero === "hombre"; }).length,
                  mi.filter(function (i) { return i.casaca === c.id && i.genero === "mujer"; }).length);
       });
-      row.push(mi.length);
+      row.push(mi.length, deuda(u.id));
       p.push(row);
     });
-    var s3 = XLSX.utils.aoa_to_sheet(p); s3["!cols"] = [{ wch: 26 }, { wch: 12 }, { wch: 8 }, { wch: 22 }].concat(cs.map(function () { return [{ wch: 11 }, { wch: 11 }]; }).flat()).concat([{ wch: 7 }]);
+    var s3 = XLSX.utils.aoa_to_sheet(p); s3["!cols"] = [{ wch: 26 }, { wch: 12 }, { wch: 8 }, { wch: 22 }].concat(cs.map(function () { return [{ wch: 11 }, { wch: 11 }]; }).flat()).concat([{ wch: 7 }, { wch: 9 }]);
     s3["!autofilter"] = { ref: "A1:" + XLSX.utils.encode_col(head.length - 1) + p.length };
     XLSX.utils.book_append_sheet(wb, s3, "Por persona");
 
@@ -399,6 +494,23 @@
     if (x === "clave") { confirmar("Nueva clave", "La clave actual de <b>" + esc(u.nombre) + "</b> deja de funcionar. Le vas a tener que pasar la nueva.", "Generar", function () { return hacer("clave_nueva", { id: id }, "Clave nueva generada"); }); return; }
     if (x === "borrarUsuario") { confirmar("Borrar persona", "Se borra <b>" + esc(u.nombre) + "</b> y todos sus pedidos. Si solo no querés que llene, mejor desactivalo.", "Borrar", function () { return hacer("usuario_borrar", { id: id }, "Borrado"); }); return; }
     if (x === "limites") { abrirLimites(id); return; }
+    if (x === "porPersona") { abrirPorPersona(b.dataset.id); return; }
+    if (x === "guardarPorPersona") {
+      var cid = b.dataset.id, vh = {}, vm = {};
+      $("ppList").querySelectorAll(".who-row").forEach(function (r) {
+        var u2 = r.dataset.u;
+        vh[u2] = num(r.querySelector('[data-g="hombre"]').value);
+        vm[u2] = num(r.querySelector('[data-g="mujer"]').value);
+      });
+      b.disabled = true;
+      try {
+        await adm("limites_casaca", { casaca: cid, genero: "hombre", valores: vh });
+        await adm("limites_casaca", { casaca: cid, genero: "mujer", valores: vm });
+        pintar(); $("sheet").classList.remove("on"); E.toast("Límites guardados");
+      } catch (err) { E.toast("No se pudo guardar. Revisá tu internet."); b.disabled = false; }
+      return;
+    }
+    if (x === "quitarQr") { confirmar("Quitar QR", "Los comparseros van a ver el total pero sin QR para pagar.", "Quitar", async function () { if (await hacer("qr", { qr: "" }, "QR quitado")) { qrData = null; pintar(); } }); return; }
     if (x === "guardarLimites") {
       b.disabled = true;
       var propios = A.topes.filter(function (t) { return t.usuario_id === id; });
@@ -435,13 +547,14 @@
       if (x === "nuevaCasaca") {
         var base = "casaca" + (A.casacas.length + 1), sid = base, z = 1;
         while (casaca(sid)) sid = base + "_" + (++z);
-        d = { id: sid, nombre: "Casaca nueva", img: "", orden: A.casacas.length + 1, activa: false, max_hombre: 1, permite_mujer: true, max_mujer: null };
+        d = { id: sid, nombre: "Casaca nueva", img: "", orden: A.casacas.length + 1, activa: false, max_hombre: 1, permite_mujer: true, max_mujer: null, precio: 0, gratis_comparsero: 0, gratis_invitado: 0 };
       } else {
         var box = document.querySelector('[data-casaca="' + CSS.escape(b.dataset.id) + '"]');
         var q = function (k) { return box.querySelector('[data-k="' + k + '"]'); };
         if (!q("nombre").value.trim()) { E.toast("Poné un nombre"); return; }
         d = { id: b.dataset.id, nombre: q("nombre").value.trim(), img: q("img").value, orden: num(q("orden").value) || 0,
-          activa: q("activa").checked, max_hombre: num(q("max_hombre").value), permite_mujer: q("permite_mujer").checked, max_mujer: num(q("max_mujer").value) };
+          activa: q("activa").checked, max_hombre: num(q("max_hombre").value), permite_mujer: q("permite_mujer").checked, max_mujer: num(q("max_mujer").value),
+          precio: Math.max(0, parseFloat(String(q("precio").value).replace(",", ".")) || 0), gratis_comparsero: num(q("gratis_comparsero").value) || 0, gratis_invitado: num(q("gratis_invitado").value) || 0 };
       }
       hacer("casaca", d, x === "nuevaCasaca" ? "Casaca agregada (oculta hasta que la actives)" : "Casaca guardada"); return;
     }
@@ -452,6 +565,16 @@
       return;
     }
     if (x === "salir") { E.borrarSesion(SK); location.reload(); return; }
+  });
+
+  document.addEventListener("change", async function (e) {
+    if (e.target.id === "pickU" && e.target.value) { var v = +e.target.value; e.target.value = ""; E.ddSync(e.target); abrirLimites(v); return; }
+    if (e.target.id === "qrFile" && e.target.files[0]) {
+      try {
+        var d = await achicar(e.target.files[0]);
+        if (await hacer("qr", { qr: d }, "QR guardado")) { qrData = d; pintar(); }
+      } catch (err) { E.toast("No se pudo leer la imagen"); }
+    }
   });
 
   $("tabs").addEventListener("click", function (e) {
