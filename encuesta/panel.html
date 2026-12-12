@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -55,7 +55,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=4"></script>
+<script src="api.js?v=5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 (function () {
@@ -241,7 +241,7 @@
   }
 
   function vCasacas() {
-    var h = '<p class="note" style="margin:0 0 12px">Cambiá lo que quieras de cualquier casaca y tocá <b>Guardar</b> abajo una sola vez. Vacío en máximo = sin límite.</p><div class="card" style="padding-top:6px">';
+    var h = '<p class="note" style="margin:0 0 12px">Precio y gratis de cada casaca. Cambiá lo que quieras y tocá <b>Guardar</b> abajo una sola vez. Cuántas puede pedir cada uno se maneja solo en <b>Límites</b>.</p><div class="card" style="padding-top:6px">';
     A.casacas.forEach(function (c) {
       var habil = A.topes.filter(function (t) { return t.usuario_id != null && t.genero === "mujer" && t.casacas.length === 1 && t.casacas[0] === c.id && t.maximo > 0; }).length;
       h += '<div class="cz' + (sucio[c.id] ? " dirty" : "") + '" data-casaca="' + esc(c.id) + '">' +
@@ -250,12 +250,15 @@
         '<div class="mini grid3"><div><label>Precio Bs</label><input class="in" data-k="precio" type="number" min="0" step="0.5" inputmode="decimal" value="' + (+c.precio || "") + '" placeholder="0"></div>' +
         '<div><label>Gratis comp.</label><input class="in" data-k="gratis_comparsero" type="number" min="0" inputmode="numeric" value="' + (c.gratis_comparsero || "") + '" placeholder="0"></div>' +
         '<div><label>Gratis inv.</label><input class="in" data-k="gratis_invitado" type="number" min="0" inputmode="numeric" value="' + (c.gratis_invitado || "") + '" placeholder="0"></div></div>' +
+        '<div class="lims-res"><div><span>Hombre</span><b>' + resumenLim(c, "hombre") + '</b></div><div><span>Mujer</span><b>' + resumenLim(c, "mujer") + "</b></div>" +
+        '<button class="lnk" data-x="irLimites" data-id="' + esc(c.id) + '">Cambiar en Límites</button></div>' +
+        '<div class="pills"><label class="pill"><input type="checkbox" data-k="activa"' + (c.activa ? " checked" : "") + "><span>Aparece en la encuesta</span></label></div>" +
+        '<details class="mas"><summary>Nombre, foto, orden y personas nuevas</summary>' +
+        '<p class="note">Límite para las personas que agregues después (en la tabla aparece en gris). A los que ya están los manejás en Límites.</p>' +
         '<div class="mini grid2"><div><label>Máx. hombre</label><input class="in" data-k="max_hombre" type="number" min="0" inputmode="numeric" value="' + (c.max_hombre == null ? "" : c.max_hombre) + '" placeholder="Sin límite"></div>' +
         '<div><label>Máx. mujer</label><input class="in" data-k="max_mujer" type="number" min="0" inputmode="numeric" value="' + (c.max_mujer == null ? "" : c.max_mujer) + '" placeholder="Sin límite"></div></div>' +
-        '<div class="pills"><label class="pill"><input type="checkbox" data-k="permite_mujer"' + (c.permite_mujer ? " checked" : "") + "><span>Mujer para todos</span></label>" +
-        '<label class="pill"><input type="checkbox" data-k="activa"' + (c.activa ? " checked" : "") + "><span>Aparece en la encuesta</span></label></div>" +
-        (c.permite_mujer ? "" : '<p class="note">De mujer solo para los que habilites: <b>' + habil + (habil === 1 ? " persona" : " personas") + '</b>. <button class="lnk" data-x="irLimites" data-id="' + esc(c.id) + '">Elegir en Límites</button></p>') +
-        '<details class="mas"><summary>Nombre, foto y orden</summary><div class="mini grid2"><div><label>Nombre</label><input class="in" data-k="nombre" value="' + esc(c.nombre) + '"></div>' +
+        '<div class="pills"><label class="pill"><input type="checkbox" data-k="permite_mujer"' + (c.permite_mujer ? " checked" : "") + "><span>De mujer habilitada</span></label></div>" +
+        '<div class="mini grid2"><div><label>Nombre</label><input class="in" data-k="nombre" value="' + esc(c.nombre) + '"></div>' +
         '<div><label>Orden</label><input class="in" data-k="orden" type="number" inputmode="numeric" value="' + c.orden + '"></div></div>' +
         '<div class="mini"><label>Foto</label><select class="in" data-k="img" aria-label="Foto de ' + esc(c.nombre) + '"><option value="">Sin foto</option>' +
         IMGS.map(function (i) { return '<option value="' + i[0] + '"' + (c.img === i[0] ? " selected" : "") + ">" + i[1] + "</option>"; }).join("") +
@@ -279,6 +282,23 @@
     var t = A.topes.find(function (t) { return t.usuario_id === uid && t.genero === g && t.casacas.length === 1 && t.casacas[0] === cid; });
     return t ? (t.maximo >= 999 ? "∞" : String(t.maximo)) : "";
   }
+  // Lo que realmente puede pedir cada persona activa, resumido: "4 c/u" o "1 (27) · 0 (8)"
+  function efectivo(u, c, g) {
+    var t = A.topes.find(function (t) { return t.usuario_id === u.id && t.genero === g && t.casacas.length === 1 && t.casacas[0] === c.id; });
+    if (t) return t.maximo >= 999 ? null : t.maximo;
+    if (g === "mujer" && !c.permite_mujer) return 0;
+    return g === "hombre" ? c.max_hombre : c.max_mujer;
+  }
+  function resumenLim(c, g) {
+    var cnt = {}, us = activos();
+    us.forEach(function (u) { var v = efectivo(u, c, g); var k = v == null ? "∞" : String(v); cnt[k] = (cnt[k] || 0) + 1; });
+    var ks = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+    if (!ks.length) return "-";
+    var txt = function (k) { return k === "0" ? "No" : k === "∞" ? "Sin límite" : k; };
+    if (ks.length === 1) return txt(ks[0]) + (ks[0] === "0" || ks[0] === "∞" ? "" : " c/u") + " (todos)";
+    return ks.map(function (k) { return txt(k) + " (" + cnt[k] + ")"; }).join(" · ");
+  }
+
   function vLimites() {
     var cols = colsMatriz();
     var h = '<p class="note" style="margin:0 0 10px">Cuántas puede pedir cada persona de cada casaca. <b>Vacío</b> = el general (en gris), <b>No</b> = no la puede pedir, <b>∞</b> = sin límite. Escribí los números y tocá <b>Guardar</b> abajo.</p>' +

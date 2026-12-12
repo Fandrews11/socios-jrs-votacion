@@ -290,3 +290,7 @@ details.mas[open] summary::before{content:"− "}
 .mtx .in.cambio{border-color:var(--orange);background:#FFF4EB;font-weight:700}
 .mtx tbody tr:nth-child(even) td,.mtx tbody tr:nth-child(even) th{background:#FBFCFE}
 @media (max-width:420px){ .mtx .nm{min-width:112px;max-width:120px} .mtx .in{width:52px} }
+.lims-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;background:#F7F9FD;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.lims-res span{display:block;font-size:12px;font-weight:700;color:var(--ink-soft)}
+.lims-res b{font-size:14px;color:var(--navy)}
+.lims-res .lnk{grid-column:1/-1;justify-self:start;font-size:13px;padding:0}
