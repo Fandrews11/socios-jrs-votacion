@@ -160,8 +160,10 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'abierta', c.abierta and (c.cierre is null or now() < c.cierre),
     'cierre', c.cierre, 'lote', c.lote, 'mensaje', c.mensaje,
-    'usuarios', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'nombre', u.nombre) order by u.nombre)
-                          from enc_usuarios u where u.activo), '[]'::jsonb))
+    'usuarios', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'nombre', u.nombre, 'tipo', u.tipo) order by u.nombre)
+                          from enc_usuarios u where u.activo), '[]'::jsonb),
+    'casacas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nombre', k.nombre, 'img', k.img, 'precio', k.precio) order by k.orden, k.nombre)
+                         from enc_casacas k where k.activa), '[]'::jsonb))
   from enc_config c where c.id = 1
 $$;
 

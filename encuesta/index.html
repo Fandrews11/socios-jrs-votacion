@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -26,19 +26,31 @@
   <!-- cargando -->
   <section id="vLoad"><p class="muted">Cargando...</p></section>
 
-  <!-- entrar -->
+  <!-- menú principal -->
   <section id="vLogin" class="hidden">
-    <div id="estado" class="estado"></div>
-    <div class="card">
-      <h2 class="A">Entrá con tu clave</h2>
-      <p class="muted small">Elegí tu nombre y poné la clave que te pasó la Directiva. Es personal, no la compartas.</p>
-      <label class="f" for="who">Tu nombre</label>
-      <select id="who" class="in" aria-label="Tu nombre"><option value="">Elegí tu nombre</option></select>
-      <label class="f" for="pass">Clave</label>
-      <input id="pass" class="in code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="······">
-      <div class="err" id="loginErr"></div>
-      <button class="btn full" id="loginBtn" style="margin-top:6px">Entrar</button>
+    <div class="hero">
+      <img class="hero-logo" src="../img/logo.png" alt="Socios Jrs">
+      <h1 class="A">Pedido de casacas</h1>
+      <p class="hero-sub">Carnaval 2027</p>
+      <div id="estado" class="hero-estado"></div>
     </div>
+
+    <div class="menu-sec">
+      <div class="menu-hd"><h2 class="A">¿Quién va a pedir?</h2><span class="muted small" id="cuantos"></span></div>
+      <div class="buscar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="buscaP" type="search" placeholder="Buscá tu nombre" autocomplete="off" aria-label="Buscá tu nombre">
+      </div>
+      <ul class="people" id="people"></ul>
+      <p class="muted small hidden" id="sinRes" style="padding:8px 4px">No hay nadie con ese nombre.</p>
+    </div>
+
+    <div class="menu-sec" id="vitrinaSec">
+      <div class="menu-hd"><h2 class="A">Las casacas</h2></div>
+      <div class="vitrina" id="vitrina"></div>
+    </div>
+
+    <select id="who" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Elegí tu nombre</option></select>
   </section>
 
   <!-- formulario -->
@@ -84,6 +96,17 @@
   </div>
 </div>
 
+<div class="sheet-bg" id="passSheet" role="dialog" aria-modal="true" aria-labelledby="psNom">
+  <div class="sheet">
+    <div class="ps-hd"><span class="av lg" id="psAv"></span><div><span class="muted small">Entrás como</span><h2 class="A" id="psNom"></h2></div></div>
+    <label class="f" for="pass">Tu clave</label>
+    <input id="pass" class="in code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="······">
+    <p class="note">Es la clave de 6 letras y números que te pasó la Directiva. Es personal, no la compartas.</p>
+    <div class="err" id="loginErr"></div>
+    <div class="actions"><button class="btn ghost" id="psBack">Volver</button><button class="btn" id="loginBtn">Entrar</button></div>
+  </div>
+</div>
+
 <div class="sheet-bg" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sheet">
     <h2 class="A" id="shT">Confirmá tu pedido</h2>
@@ -98,7 +121,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=8"></script>
+<script src="api.js?v=9"></script>
 <script>
 (function () {
   var E = window.Enc, $ = function (id) { return document.getElementById(id); };
@@ -110,6 +133,8 @@
     ["vLoad", "vLogin", "vForm", "vDone"].forEach(function (v) { $(v).classList.toggle("hidden", v !== id); });
     $("bar").classList.toggle("hidden", id !== "vForm");
     $("cambiarBtn").classList.toggle("hidden", !(id === "vForm" || id === "vDone"));
+    document.querySelector(".top").classList.toggle("hidden", id === "vLogin");
+    if (id !== "vLogin") $("passSheet").classList.remove("on");
     window.scrollTo(0, 0);
   }
 
@@ -458,7 +483,7 @@
     editando = false; E.borrarSesion(SK); ses = null; D = null; P = {};
     $("sheet").classList.remove("on");
     $("pass").value = ""; $("loginErr").textContent = "";
-    $("who").value = ""; E.ddSync($("who"));
+    $("who").value = ""; $("buscaP").value = ""; filtrarP("");
     $("sub").textContent = "Carnaval 2027";
     vista("vLogin");
   }
@@ -485,6 +510,58 @@
     } finally { b.disabled = false; b.textContent = "Entrar"; }
   };
 
+  // ---------- menú principal ----------
+  function iniciales(n) {
+    var p = n.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, "").trim().split(/\s+/);
+    return ((p[0] || "")[0] || "") + ((p[1] || "")[0] || "");
+  }
+  function sinTilde(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function falta(iso) {
+    var ms = new Date(iso) - new Date(); if (ms <= 0) return "";
+    var h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
+    if (d >= 1) return "Faltan " + d + (d === 1 ? " día" : " días") + (h % 24 ? " y " + (h % 24) + " h" : "");
+    if (h >= 1) return "Faltan " + h + " h";
+    return "Faltan " + Math.max(1, Math.floor(ms / 60000)) + " min";
+  }
+  function pintarMenu() {
+    var e = $("estado");
+    e.className = "hero-estado " + (pub.abierta ? "on" : "off");
+    e.innerHTML = '<span class="dot"></span><span>' + (pub.abierta ? (pub.cierre ? "Abierta hasta el " + E.fecha(pub.cierre) : "Encuesta abierta") : "La encuesta está cerrada") + "</span>" +
+      (pub.abierta && pub.cierre ? '<b class="falta">' + falta(pub.cierre) + "</b>" : "");
+    $("who").innerHTML = '<option value="">Elegí tu nombre</option>' + pub.usuarios.map(function (u) {
+      return '<option value="' + u.id + '">' + E.esc(u.nombre) + "</option>";
+    }).join("");
+    $("cuantos").textContent = pub.usuarios.length + " personas";
+    $("people").innerHTML = pub.usuarios.map(function (u, i) {
+      return '<li data-n="' + E.esc(sinTilde(u.nombre)) + '"><button type="button" data-u="' + u.id + '"><span class="av c' + (i % 3) + '">' + E.esc(iniciales(u.nombre).toUpperCase()) + '</span><span class="pn">' + E.esc(u.nombre) +
+        (u.tipo === "invitado" ? ' <span class="chip i">Invitado</span>' : "") + '</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>';
+    }).join("");
+    var cs = pub.casacas || [];
+    $("vitrinaSec").classList.toggle("hidden", !cs.length);
+    $("vitrina").innerHTML = cs.map(function (k) {
+      return '<figure>' + (k.img ? '<img src="' + E.esc(E.img(k.img)) + '" alt="Casaca ' + E.esc(k.nombre) + '" loading="lazy">' : '<div class="ph">' + E.esc(k.nombre) + "</div>") +
+        "<figcaption><b>" + E.esc(k.nombre) + "</b>" + (+k.precio > 0 ? "<span>" + E.bs(k.precio) + "</span>" : "") + "</figcaption></figure>";
+    }).join("");
+  }
+  function filtrarP(f) {
+    f = sinTilde(f || ""); var n = 0;
+    $("people").querySelectorAll("li").forEach(function (li) { var ok = li.dataset.n.indexOf(f) > -1; li.style.display = ok ? "" : "none"; if (ok) n++; });
+    $("sinRes").classList.toggle("hidden", n > 0);
+  }
+  $("buscaP").addEventListener("input", function () { filtrarP(this.value); });
+  $("people").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-u]"); if (!b) return;
+    var u = pub.usuarios.find(function (x) { return String(x.id) === b.dataset.u; });
+    $("who").value = String(u.id);
+    $("psNom").textContent = u.nombre;
+    $("psAv").textContent = iniciales(u.nombre).toUpperCase();
+    $("pass").value = ""; $("loginErr").textContent = "";
+    $("passSheet").classList.add("on");
+    setTimeout(function () { $("pass").focus(); }, 150);
+  });
+  $("psBack").onclick = function () { $("passSheet").classList.remove("on"); };
+  $("passSheet").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("on"); });
+
   async function inicio() {
     try {
       pub = await E.rpc("enc_publico");
@@ -492,11 +569,7 @@
       $("vLoad").innerHTML = '<div class="card"><p>No se pudo cargar. Revisá tu internet y recargá la página.</p></div>';
       return;
     }
-    pintarEstado($("estado"), pub.abierta, pub.cierre);
-    $("who").innerHTML = '<option value="">Elegí tu nombre</option>' + pub.usuarios.map(function (u) {
-      return '<option value="' + u.id + '">' + E.esc(u.nombre) + "</option>";
-    }).join("");
-    E.dd(document);
+    pintarMenu();
     ses = E.leerSesion(SK);
     if (ses) {
       try { var r = await entrar(); if (r.ok) return; } catch (e) {}
