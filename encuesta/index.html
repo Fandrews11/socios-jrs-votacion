@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -59,7 +59,7 @@
     <div class="card">
       <h2 class="A" id="hola"></h2>
       <p class="muted small" id="holaTxt"></p>
-      <div class="draft hidden" id="draftNote"><span>Recuperamos lo que estabas llenando. Todavía no está enviado.</span><button type="button" class="lnk" id="draftOff">Volver a lo enviado</button></div>
+      <div class="aviso naranja hidden" id="draftNote" style="margin-top:12px"><b class="A">Sin enviar</b><span>Recuperamos lo que estabas llenando. Todavía no está enviado.</span><button type="button" class="lnk" id="draftOff">Volver a lo enviado</button></div>
     </div>
     <div id="avisoGratis"></div>
     <div id="grupos"></div>
@@ -82,11 +82,9 @@
         <a class="btn full navy" id="qrDl" download="QR pago Socios Jrs.jpg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>Descargar QR</a>
         <p class="note">Escanealo desde la app de tu banco o descargalo y subilo como imagen.</p>
       </div>
-      <div class="aviso-pago" role="note">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-        <div><b>Importante: después de pagar, mandale el comprobante a Fran.</b><span>Sin el comprobante tu pedido no cuenta como pagado.</span></div>
-      </div>
+
     </div>
+    <div class="aviso naranja" id="avisoComp" role="note"><b class="A">Después de pagar</b><span>Mandale el comprobante a <strong>Fran</strong>. Sin el comprobante tu pedido no cuenta como pagado.</span></div>
     <div class="card"><h3>Tu pedido</h3><ul class="list" id="doneList"></ul></div>
     <button class="btn full ghost" id="editBtn">Modificar mi pedido</button>
     <button class="btn full ghost" id="outBtn" style="margin-top:10px">Volver al menú principal</button>
@@ -118,6 +116,7 @@
     <ul class="list" id="shList"></ul>
     <div id="shCuenta"></div>
     <p class="muted small" id="shNote" style="margin-top:10px"></p>
+    <div class="aviso naranja" id="shComp" style="margin-top:12px" role="note"><b class="A">Después de pagar</b><span>Mandale el comprobante a <strong>Fran</strong>. Sin el comprobante tu pedido no cuenta como pagado.</span></div>
     <div class="err" id="shErr"></div>
     <div class="actions"><button class="btn ghost" id="shBack">Volver</button><button class="btn" id="shOk">Confirmar</button></div>
   </div>
@@ -125,7 +124,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=10"></script>
+<script src="api.js?v=11"></script>
 <script>
 (function () {
   var E = window.Enc, $ = function (id) { return document.getElementById(id); };
@@ -144,9 +143,9 @@
 
   function pintarEstado(el, abierta, cierre) {
     el.className = "estado " + (abierta ? "on" : "off");
-    el.innerHTML = '<span class="dot"></span><span>' + (abierta
-      ? (cierre ? "Abierta hasta el " + E.fecha(cierre) : "Encuesta abierta")
-      : "La encuesta está cerrada") + "</span>";
+    el.innerHTML = '<b class="A">' + (abierta ? "Abierta" : "Cerrada") + "</b><span>" + (abierta
+      ? (cierre ? "Cierra el " + E.fecha(cierre) : "Sin hora de cierre")
+      : "Ya no se pueden hacer pedidos") + "</span>";
   }
 
   // ---------- límites ----------
@@ -218,8 +217,8 @@
   function pintarAvisoGratis() {
     var h = "";
     gratisPendientes().forEach(function (f) {
-      h += '<div class="gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>' +
-        "<div><b>" + E.esc(textoGratis(f)) + '</b><span>Todavía no la pediste. Sumala y elegí tu talla.</span></div><button type="button" class="btn sm" data-a="irGratis" data-c="' + f.id + '">Pedirla</button></div>';
+      h += '<div class="aviso celeste gift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>' +
+        '<div><b class="A">' + E.esc(textoGratis(f)) + '</b><span>Todavía no la pediste. Sumala y elegí tu talla.</span></div><button type="button" class="btn sm" data-a="irGratis" data-c="' + f.id + '">Pedirla</button></div>';
     });
     $("avisoGratis").innerHTML = h;
   }
@@ -231,7 +230,7 @@
       var nombres = t.casacas.map(nombreCasaca);
       var gen = t.genero === "mujer" ? " de mujer" : t.genero === "hombre" ? " de hombre" : "";
       var donde = nombres.length > 1 ? "Entre " + nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1] : "De la " + nombres[0];
-      h += '<div class="gnote">' + E.esc(donde) + " podés pedir hasta <b>" + t.maximo + "</b> casaca" + (t.maximo === 1 ? "" : "s") + gen + " en total. Llevás " + usadoGrupo(t) + ".</div>";
+      h += '<div class="aviso celeste"><span>' + E.esc(donde) + " podés pedir hasta <b>" + t.maximo + "</b> casaca" + (t.maximo === 1 ? "" : "s") + gen + " en total. Llevás " + usadoGrupo(t) + ".</span></div>";
     });
     $("grupos").innerHTML = h;
   }
@@ -360,8 +359,9 @@
     }
     lista($("shList"), it);
     var gp = gratisPendientes();
-    $("shGratis").innerHTML = gp.map(function (f) { return '<div class="gift sm"><div><b>' + E.esc(textoGratis(f)) + "</b><span>No la estás pidiendo. Si la querés, tocá Volver y sumala.</span></div></div>"; }).join("");
+    $("shGratis").innerHTML = gp.map(function (f) { return '<div class="aviso naranja" style="margin-bottom:10px"><b class="A">' + E.esc(textoGratis(f)) + "</b><span>No la estás pidiendo. Si la querés, tocá Volver y sumala.</span></div>"; }).join("");
     $("shCuenta").innerHTML = cuentaHtml(cuentaDe(it));
+    $("shComp").classList.toggle("hidden", !(cuentaDe(it).total > 0));
     $("shNote").textContent = D.cierre ? "Podés modificarlo hasta el " + E.fecha(D.cierre) + "." : "Podés modificarlo mientras la encuesta siga abierta.";
     $("shErr").textContent = "";
     $("sheet").classList.add("on");
@@ -435,6 +435,7 @@
     lista($("doneList"), D.pedido);
     var c = cuentaDe(D.pedido);
     $("payCard").classList.toggle("hidden", !(c.total > 0));
+    $("avisoComp").classList.toggle("hidden", !(c.total > 0));
     $("payTot").textContent = E.bs(c.total);
     $("payCuenta").innerHTML = cuentaHtml(c).replace('<div class="cuenta">', "").replace(/<\/div>$/, "");
     $("qrWrap").classList.toggle("hidden", !D.qr);

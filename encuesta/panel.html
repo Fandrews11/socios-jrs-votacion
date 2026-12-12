@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -55,7 +55,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=10"></script>
+<script src="api.js?v=11"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 (function () {
@@ -160,8 +160,8 @@
     var cobrar = 0; A.usuarios.forEach(function (u) { cobrar += deuda(u.id); });
     h += '<div class="kpis k4"><div class="kpi"><b>' + llenaron + "/" + act.length + '</b><span>Llenaron</span></div><div class="kpi"><b>' + (act.length - llenaron) + '</b><span>Faltan</span></div><div class="kpi"><b>' + it.length + '</b><span>Casacas</span></div><div class="kpi"><b>' + E.bs(cobrar).replace("Bs ", "") + "</b><span>Bs a cobrar</span></div></div>";
 
-    h += '<div class="card"><h3>Encuesta</h3><div class="estado ' + (c.abierta_ahora ? "on" : "off") + '" style="margin-bottom:10px"><span class="dot"></span><span>' +
-      (c.abierta_ahora ? (c.cierre ? "Abierta hasta el " + E.fecha(c.cierre) : "Abierta, sin hora de cierre") : (c.abierta && c.cierre ? "Cerrada: venció el " + E.fecha(c.cierre) : "Cerrada")) +
+    h += '<div class="card"><h3>Encuesta</h3><div class="estado ' + (c.abierta_ahora ? "on" : "off") + '" style="margin-bottom:10px"><b class="A">' + (c.abierta_ahora ? "Abierta" : "Cerrada") + "</b><span>" +
+      (c.abierta_ahora ? (c.cierre ? "Cierra el " + E.fecha(c.cierre) : "Sin hora de cierre") : (c.abierta && c.cierre ? "Venció el " + E.fecha(c.cierre) : "Nadie puede enviar pedidos")) +
       "</span></div>" +
       '<label class="f" for="cierre">Cierre (tiempo límite)</label><input id="cierre" type="datetime-local" class="in" value="' + aLocal(c.cierre) + '">' +
       '<label class="f" for="mensaje">Mensaje para los que entran (opcional)</label><input id="mensaje" class="in" maxlength="200" value="' + esc(c.mensaje || "") + '" placeholder="Ej: El pago se coordina aparte.">' +
