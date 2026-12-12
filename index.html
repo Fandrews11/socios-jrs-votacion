@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=15">
+<link rel="stylesheet" href="estilo.css?v=16">
 </head>
 <body class="oscuro inicio">
 <header class="top hidden">
@@ -34,12 +34,15 @@
         <p class="login-tag">Gestión de asuntos de la comparsa</p>
       </div>
       <form class="login-f" id="loginForm" autocomplete="off" onsubmit="return false">
+        <div class="login-in">
+        <h1 class="A login-h">Ingresar</h1>
         <label class="lf" for="who">¿Quién sos?</label>
         <select id="who" class="in dark" aria-label="¿Quién sos?"><option value="">Elegí tu nombre</option></select>
         <label class="lf" for="pass">Clave</label>
         <input id="pass" class="in code dark" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="······">
         <div class="err" id="loginErr" role="alert"></div>
         <button class="btn full" id="loginBtn" type="submit">Entrar</button>
+        </div>
       </form>
     </div>
   </section>
