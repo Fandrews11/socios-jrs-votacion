@@ -419,3 +419,15 @@ body.inicio .login-f{visibility:hidden}
 .mod.pend .mod-tx span{color:#A44400;font-weight:600}
 .mod-go{color:#AAB4CC;flex:none}
 @media (max-width:420px){ .hub-hd{margin:0 -12px;padding-left:12px;padding-right:12px} #vHub{margin-top:-14px} }
+
+/* ---------- entrada en blanco ---------- */
+body.oscuro{background:#fff}
+.login{background:#fff}
+.lf{color:#111}
+.in.dark,.dd-btn.dark{background:#fff;border:2px solid #111;color:#111}
+.in.dark::placeholder{color:rgba(0,0,0,.4)}
+.dd-btn.dark.ph .dd-txt{color:rgba(0,0,0,.5)}
+.dd-btn.dark svg{color:#111}
+.in.dark:focus,.dd-btn.dark[aria-expanded="true"]{border-color:#111;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
+.login .err{color:var(--bad)}
+.login-tag{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.6px;color:#111;font-size:22px;line-height:1.1;margin-top:12px}
