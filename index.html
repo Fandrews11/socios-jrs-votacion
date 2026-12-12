@@ -11,10 +11,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=13">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
-<body>
-<header class="top">
+<body class="oscuro inicio">
+<header class="top hidden">
   <div class="wrap">
     <img src="img/logo-s.png" alt="Socios Jrs">
     <div style="flex:1;min-width:0"><h1 class="A">Pedido de casacas</h1><p id="sub">Carnaval 2027</p></div>
@@ -24,12 +24,15 @@
 
 <main class="wrap">
   <!-- cargando -->
-  <section id="vLoad"><p class="muted">Cargando...</p></section>
+  <section id="vLoad" class="hidden"></section>
 
   <!-- entrada -->
-  <section id="vLogin" class="hidden">
+  <section id="vLogin">
     <div class="login">
-      <img class="login-mono" src="img/logo-s.png" alt="Socios Jrs">
+      <div class="login-brand">
+        <img class="login-mono" src="img/logo-s.png" alt="Socios Jrs">
+        <p class="login-tag">Gestión de asuntos de la comparsa</p>
+      </div>
       <form class="login-f" id="loginForm" autocomplete="off" onsubmit="return false">
         <label class="lf" for="who">¿Quién sos?</label>
         <select id="who" class="in dark" aria-label="¿Quién sos?"><option value="">Elegí tu nombre</option></select>
@@ -118,7 +121,7 @@
 
 <script src="vendor/supabase.js?v=4"></script>
 <script src="config.js?v=6"></script>
-<script src="api.js?v=13"></script>
+<script src="api.js?v=14"></script>
 <script>
 (function () {
   var E = window.Enc, $ = function (id) { return document.getElementById(id); };
@@ -552,15 +555,17 @@
     try {
       pub = await E.rpc("enc_publico");
     } catch (e) {
-      $("vLoad").innerHTML = '<div class="card"><p>No se pudo cargar. Revisá tu internet y recargá la página.</p></div>';
+      $("loginErr").textContent = "No se pudo cargar. Revisá tu internet y recargá la página.";
+      document.body.classList.remove("inicio");
       return;
     }
     pintarLogin();
     ses = E.leerSesion(SK);
     if (ses) {
-      try { var r = await entrar(); if (r.ok) return; } catch (e) {}
+      try { var r = await entrar(); if (r.ok) { document.body.classList.remove("inicio"); return; } } catch (e) {}
     }
     vista("vLogin");
+    document.body.classList.remove("inicio");
   }
   inicio();
 })();

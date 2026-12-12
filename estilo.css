@@ -384,7 +384,10 @@ details.mas[open] summary::before{content:"− "}
 /* ---------- entrada (login) ---------- */
 body.oscuro{background:var(--navy)}
 .login{position:relative;min-height:100vh;min-height:100dvh;background:var(--navy);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(30px + env(safe-area-inset-bottom))}
-.login-mono{position:absolute;left:50%;top:max(24px,calc(29vh - 160px));transform:translateX(-50%);width:min(88%,420px);max-height:calc(58vh - 70px);object-fit:contain;pointer-events:none;user-select:none}
+.login-brand{position:absolute;left:50%;top:max(24px,calc(29vh - 175px));transform:translateX(-50%);width:min(88%,420px);text-align:center;pointer-events:none;user-select:none}
+.login-mono{display:block;width:100%;max-height:calc(58vh - 120px);object-fit:contain;margin:0 auto}
+.login-tag{margin-top:10px;color:#C9D8FF;font-size:17px;font-weight:600;line-height:1.3}
+body.inicio .login-f{visibility:hidden}
 .login-f{position:relative;z-index:1;width:100%;max-width:520px;margin:0 auto;padding-top:clamp(200px,calc(58vh - 40px),520px)}
 .lf{display:block;color:#fff;font-weight:700;font-size:14px;margin:14px 0 8px}
 .in.dark,.dd-btn.dark{background:transparent;border:2px solid #fff;color:#fff}
@@ -394,7 +397,7 @@ body.oscuro{background:var(--navy)}
 .dd-btn.dark svg{color:#fff}
 .login .err{color:#FFB4A8}
 .login .btn{margin-top:8px}
-@media (min-width:640px){ .login-mono{width:min(60%,420px);max-height:calc(50vh - 70px)} .login-f{padding-top:clamp(200px,calc(50vh - 40px),520px)} }
+@media (min-width:640px){ .login-brand{width:min(60%,420px)} .login-mono{max-height:calc(50vh - 120px)} .login-f{padding-top:clamp(200px,calc(50vh - 40px),520px)} }
 
 /* ---------- inicio ---------- */
 .hub-hd{display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 16px 20px;box-shadow:inset 0 -5px 0 var(--orange)}
