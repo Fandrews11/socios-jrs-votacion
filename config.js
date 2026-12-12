@@ -4,7 +4,7 @@ window.SJRS = {
   SUPABASE_URL: "https://xdegruawquzyhfykwcmu.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhkZWdydWF3cXV6eWhmeWt3Y211Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTY2OTIsImV4cCI6MjExMjQzMjY5Mn0.tThm2aQUU2Q3BLK1tQOuZD-QHIjT2_0onVYU90Gd8PY",
   // Dirección pública de la página de votación (la que abre el QR)
-  VOTE_URL: "https://fandrews11.github.io/socios-jrs-votacion/",
+  VOTE_URL: "https://fandrews11.github.io/socios-jrs-gestion/",
 
   NOMBRES: [
     "Brian Pereira",

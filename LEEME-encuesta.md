@@ -4,8 +4,8 @@ Usa el mismo proyecto de Supabase y el mismo repositorio de GitHub que la votaci
 No toca nada de la votación: todo lo nuevo en la base empieza con `enc_`.
 
 ## Links (una vez subido)
-- Comparseros: https://fandrews11.github.io/socios-jrs-votacion/encuesta/
-- Panel: https://fandrews11.github.io/socios-jrs-votacion/encuesta/panel.html
+- Comparseros: https://fandrews11.github.io/socios-jrs-gestion/
+- Panel: https://fandrews11.github.io/socios-jrs-gestion/panel.html
 
 ## Cómo se carga (una sola vez)
 1. Supabase > proyecto socios-jrs-votacion > SQL Editor: correr `supabase-encuesta.sql`.
