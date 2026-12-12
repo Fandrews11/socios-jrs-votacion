@@ -37,3 +37,10 @@ No toca nada de la votación: todo lo nuevo en la base empieza con `enc_`.
 ## Antes de mandarlo al grupo
 - Las fotos ya están: Titular = opción B (la ganadora), Alterna y Nº 3.
 - Poner la hora de cierre y tocar "Abrir encuesta".
+
+## Precio, gratis y QR (v2)
+- En Casacas y límites cada casaca tiene precio en Bs y cuántas salen gratis por comparsero y por invitado (la Nº 3 viene con 1 gratis por comparsero).
+- Al enviar, cada uno ve el total a pagar con el detalle, el QR y un botón para descargarlo. En el panel se ve cuánto debe cada uno y el total a cobrar; el Excel trae la columna "Debe Bs".
+- El QR se cambia en Ajustes (queda guardado en la base, no en GitHub).
+- Una casaca de mujer que no está habilitada para todos (la Nº 3) se habilita persona por persona con el botón "Habilitar mujer" de esa casaca, o desde Límites por persona.
+- Si la base ya estaba cargada, los cambios se aplican con `supabase-encuesta-cambios-v2.sql` (no toca usuarios ni pedidos).
