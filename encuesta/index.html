@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -46,6 +46,7 @@
     <div class="card">
       <h2 class="A" id="hola"></h2>
       <p class="muted small" id="holaTxt"></p>
+      <div class="draft hidden" id="draftNote"><span>Recuperamos lo que estabas llenando. Todavía no está enviado.</span><button type="button" class="lnk" id="draftOff">Volver a lo enviado</button></div>
     </div>
     <div id="grupos"></div>
     <div id="casacas"></div>
@@ -94,7 +95,7 @@
 
 <script src="../vendor/supabase.js?v=4"></script>
 <script src="../config.js?v=5"></script>
-<script src="api.js?v=5"></script>
+<script src="api.js?v=6"></script>
 <script>
 (function () {
   var E = window.Enc, $ = function (id) { return document.getElementById(id); };
@@ -236,6 +237,7 @@
   function pintarTotal() {
     var it = items(), n = it.length;
     var faltan = it.filter(function (x) { return !x.talla || (x.genero === "mujer" && !x.para); }).length;
+    guardarBorrador();
     var c = cuentaDe(it), cant = n + (n === 1 ? " casaca" : " casacas");
     $("totN").textContent = c.total > 0 ? E.bs(c.total) : cant;
     $("totTx").textContent = (c.total > 0 ? cant + " · " : "") + (faltan ? "falta completar " + faltan : (D.enviado ? "reemplaza el anterior" : "revisá antes de enviar"));
@@ -320,11 +322,36 @@
       var r = await E.rpc("enc_guardar", { p_u: ses.id, p_clave: ses.clave, p_items: items() });
       if (!r.ok) { $("shErr").textContent = motivo(r); return; }
       $("sheet").classList.remove("on");
+      editando = false; borrarBorrador();
       await entrar(true);
     } catch (e) {
       $("shErr").textContent = "Sin conexión. Revisá tu internet e intentá de nuevo.";
     } finally { b.disabled = false; b.textContent = "Confirmar"; }
   };
+
+  // ---------- borrador: se guarda en el celular mientras llenan ----------
+  var editando = false;
+  function claveBorr() { return "sjrs_enc_borrador_" + D.usuario.id + "_" + D.lote; }
+  function guardarBorrador() {
+    if (!editando || !D) return;
+    try { localStorage.setItem(claveBorr(), JSON.stringify({ t: Date.now(), P: P })); } catch (e) {}
+  }
+  function borrarBorrador() { try { localStorage.removeItem(claveBorr()); } catch (e) {} }
+  function leerBorrador() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(claveBorr()) || "null"); } catch (e) { return null; }
+    if (!raw || !raw.P || typeof raw.P !== "object") return null;
+    var out = {};
+    D.casacas.forEach(function (k) {
+      var b = raw.P[k.id] || {}, h = Array.isArray(b.hombre) ? b.hombre : [], m = Array.isArray(b.mujer) ? b.mujer : [];
+      var mh = Math.min(maxDe(k.id, "hombre"), 10), mm = Math.min(maxDe(k.id, "mujer"), 40);
+      out[k.id] = {
+        hombre: h.slice(0, mh).map(function (t) { return E.TALLAS.indexOf(t) > -1 ? t : null; }),
+        mujer: m.slice(0, mm).map(function (x) { return { para: String((x && x.para) || "").slice(0, 60), talla: x && E.TALLAS.indexOf(x.talla) > -1 ? x.talla : null }; })
+      };
+    });
+    return out;
+  }
 
   // ---------- entrar ----------
   function cargarPedido() {
@@ -362,12 +389,22 @@
     E.guardarSesion(SK, ses);
     $("sub").textContent = D.usuario.nombre + (D.lote > 1 ? " · Lote " + D.lote : "");
     cargarPedido();
-    if (D.enviado || !D.abierta) { mostrarHecho(); if (despuesDeEnviar) E.toast("Listo, quedó guardado"); return r; }
+    if (D.abierta && !despuesDeEnviar) {
+      var bo = leerBorrador();
+      if (bo && JSON.stringify(bo) !== JSON.stringify(P)) {
+        P = bo; abrirForm(true);
+        E.toast("Recuperamos lo que estabas llenando");
+        return r;
+      }
+    }
+    if (D.enviado || !D.abierta) { editando = false; mostrarHecho(); if (despuesDeEnviar) E.toast("Listo, quedó guardado"); return r; }
     abrirForm();
     return r;
   }
 
-  function abrirForm() {
+  function abrirForm(recuperado) {
+    editando = true;
+    $("draftNote").classList.toggle("hidden", !(recuperado === true && D.enviado));
     var nombre = D.usuario.nombre.split(" ")[0];
     $("hola").textContent = "Hola, " + nombre;
     $("holaTxt").textContent = (D.mensaje ? D.mensaje + " " : "") + "Elegí cuántas casacas querés de cada una y la talla. Las de mujer llevan el nombre de quien la recibe.";
@@ -377,7 +414,8 @@
     vista("vForm");
   }
 
-  $("editBtn").onclick = abrirForm;
+  $("editBtn").onclick = function () { abrirForm(); };
+  $("draftOff").onclick = function () { borrarBorrador(); cargarPedido(); editando = false; mostrarHecho(); };
   $("outBtn").onclick = function () { E.borrarSesion(SK); location.reload(); };
 
   $("pass").addEventListener("input", function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });

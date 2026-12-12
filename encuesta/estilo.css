@@ -294,3 +294,5 @@ details.mas[open] summary::before{content:"− "}
 .lims-res span{display:block;font-size:12px;font-weight:700;color:var(--ink-soft)}
 .lims-res b{font-size:14px;color:var(--navy)}
 .lims-res .lnk{grid-column:1/-1;justify-self:start;font-size:13px;padding:0}
+.draft{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:10px;background:#FFF4EB;border:1px solid #FFD9BD;color:#8A3B00;border-radius:12px;padding:10px 12px;font-size:14px}
+.draft .lnk{color:#8A3B00}
